@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="mr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JarAI | मराठी · २७ डिसेंबर २०२६</title>
+<style>
+*{box-sizing:border-box}
+body{background:#e5e1d8;color:#1c1b18;font:18px/1.65 "Noto Serif Devanagari",Kokila,serif;margin:0}
+main{margin:auto;max-width:1180px;background:#fffdf6;padding:22px 4% 32px}
+header,nav,footer{display:flex;justify-content:space-between;align-items:center;text-align:center;gap:10px}
+header{border-top:4px solid;padding:12px 0}
+h1{font:bold clamp(58px,9vw,110px)/.98 Georgia,serif;letter-spacing:-.07em;margin:0}
+h1 em{color:#9b251f;font-style:normal}
+header,nav,footer,figcaption,small,b{font:15px/1.55 "Noto Sans Devanagari",sans-serif}
+nav{border-block:1px solid;padding:6px 0;border-bottom:4px double}
+b,header strong{color:#96221b;font-weight:bold}
+.grid{display:grid;grid-template-columns:2.15fr 1fr;gap:24px;margin:22px 0}
+aside{border-left:1px solid #aaa291;padding-left:22px}
+h2,h3{line-height:1.3;text-wrap:balance;margin:6px 0}
+h2{font-size:clamp(32px,4.6vw,58px);letter-spacing:-.025em}
+h3{font-size:clamp(24px,2.2vw,30px)}
+.deck{color:#90251d;font-weight:bold;font-size:1.12em;margin:6px 0 12px}
+figure{margin:0 0 14px}img{width:100%;display:block}
+figcaption{font-size:14px;border-bottom:1px solid #aaa291;padding:6px 0;color:#544e47}
+p{margin:0 0 .55em}
+.copy{columns:2;column-gap:24px;column-rule:1px solid #d3cbbd}
+article+article{border-top:1px solid #aaa291;padding-top:14px;margin-top:14px}
+.bottom{display:grid;grid-template-columns:1fr 1fr;gap:24px;border-top:3px double;padding:16px 0}
+.bottom article+article{border:0;border-left:1px solid #aaa291;margin:0;padding:0 0 0 22px}
+footer{border-top:2px solid;padding-top:10px}
+.claim{cursor:pointer}.claim:hover,.claim:focus-visible{background:#f5e4b9}
+section{max-width:min(460px,92vw);border:1px solid;padding:24px;background:#fffdf6;color:inherit}
+section::backdrop{background:#17120d66}section button{float:right;font-size:25px;background:none;border:none;cursor:pointer}
+section p{margin:12px 0}small{display:block;margin-top:10px}a{color:#87241b}
+@media(max-width:800px){.grid,.bottom{display:block}.copy{columns:1}aside,.bottom article+article{border:0;border-top:1px solid #aaa291;padding:14px 0 0;margin-top:14px}header,nav,footer{font-size:12px}header span{display:none}header{justify-content:center}footer{display:block}nav span{display:none}}
+@media print{main{padding:0}section,footer span{display:none}}
+</style>
+<main>
+<header><span>मराठी आवृत्ती<br>रविवार, २७ डिसेंबर २०२६</span><h1>Jar<em>AI</em></h1><span><strong>संपादकीय मसुदा</strong><br>AI सहाय्यित आवृत्ती</span></header>
+<nav><b>मुख्य पान</b><span>संदर्भासाठी मथळा किंवा वाक्य निवडा</span>अप्रकाशित · २७ डिसेंबर २०२६</nav>
+<div class="grid">
+<div><b>महाराष्ट्र &nbsp; / &nbsp; नागपूर</b>
+<h2>$title</h2><div class="deck">$deck</div>
+<figure><img src="data:image/jpeg;base64,$image" alt="प्रशिक्षण कार्यक्रमात दीपप्रज्वलन"><figcaption>नागपूर येथील प्रशिक्षण कार्यक्रमात दीपप्रज्वलन. &nbsp; छायाचित्र सौजन्य · PIB मुंबई</figcaption></figure>
+<div class="copy">$body</div></div>
+<aside>$side</aside></div>
+<div class="bottom">$bottom</div>
+<footer>AI सहाय्यित मसुदा · संपादकाची मान्यता व छायाचित्राच्या पुनर्वापराची परवानगी बाकी आहे.<span>पान १</span></footer>
+</main>
+$panels
+<script>
+for (const claim of document.querySelectorAll('.claim')){
+ const panel=document.getElementById(claim.dataset.note)
+ claim.onclick=()=>panel.togglePopover()
+ claim.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();claim.click()}}
+}
+</script></html>
