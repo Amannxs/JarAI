@@ -16,6 +16,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 from language_guard import ensure_language, matches
+from review_agent import review
 from retrieval import retrieve
 from rag_writer import validate
 from weekly_collect import clean
@@ -204,13 +205,13 @@ def fetch_image(row):
         return ''
 
 
-def render(rows, language, folder):
+def render(rows, language, folder, require_review=False):
     from playwright.sync_api import sync_playwright
     esc=html.escape
     cards=[]
     for row in rows:
         record=row['editions'].get(language)
-        if not record: continue
+        if not record or (require_review and not record.get('review',{}).get('passed')): continue
         d=record['draft']
         if not matches(d,language):
             raise ValueError('Wrong language in '+language+' edition')
@@ -262,29 +263,41 @@ def main():
         row['editions']={}
         if args.spend:
             row['image_data'] = fetch_image(row) if row['photo'] else ''
-            with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
-                languages = dict.fromkeys(args.languages)
-                via_en = row['publisher']=='Mahasamvad' and 'en' in languages and 'hinglish' in languages
-                if via_en:
-                    languages.pop('hinglish')
-                futures = {executor.submit(generate,row,lang):lang for lang in languages}
-                for future in concurrent.futures.as_completed(futures):
-                    lang = futures[future]
-                    try: row['editions'][lang]=future.result()
-                    except (OSError,ValueError,KeyError,TypeError) as exc:
-                        errors.append(f"{row['id']} {lang}: {type(exc).__name__}")
-            if via_en and 'en' in row['editions']:
-                try:
-                    base = dict(row['editions']['en'],translated_from='en')
-                    row['editions']['hinglish'] = ensure_language(base,'hinglish',translate,True)
-                except (OSError,ValueError,KeyError,TypeError) as exc:
-                    errors.append(f"{row['id']} hinglish: {type(exc).__name__}")
+            try:
+                english = generate(row,'en')
+                row['editions']['en'] = english
+                with concurrent.futures.ThreadPoolExecutor(max_workers=3) as executor:
+                    futures = {executor.submit(ensure_language,dict(english,translated_from='en'),lang,translate,True):lang
+                               for lang in dict.fromkeys(args.languages) if lang != 'en'}
+                    for future in concurrent.futures.as_completed(futures):
+                        lang=futures[future]
+                        try: row['editions'][lang]=future.result()
+                        except (OSError,ValueError,KeyError,TypeError) as exc:
+                            errors.append(f"{row['id']} {lang}: {type(exc).__name__}")
+                with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
+                    futures = {executor.submit(review,row,lang,record,english,ask,MODEL):lang
+                               for lang,record in row['editions'].items()}
+                    for future in concurrent.futures.as_completed(futures):
+                        lang=futures[future]
+                        try: row['editions'][lang]['review']=future.result()
+                        except (OSError,ValueError,KeyError,TypeError) as exc:
+                            row['editions'][lang]['review']={'passed':False,'issues':['Review unavailable'],'status':'pending_human_review'}
+                            errors.append(f"{row['id']} {lang} review: {type(exc).__name__}")
+            except (OSError,ValueError,KeyError,TypeError) as exc:
+                errors.append(f"{row['id']} English: {type(exc).__name__}")
         (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
     (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
     if args.spend:
-        for lang in dict.fromkeys(args.languages): render(rows,lang,folder)
+        import fitz
+        report['pages']={}
+        for lang in dict.fromkeys(args.languages):
+            if render(rows,lang,folder,require_review=True):
+                with fitz.open(folder/(lang+'.pdf')) as doc: report['pages'][lang]=len(doc)
+            else: report['pages'][lang]=0
+        report['page_target']={'minimum':5,'maximum':6,'met':all(5 <= n <= 6 for n in report['pages'].values())}
+        (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
     print(json.dumps({'folder':str(folder),'stories':len(rows),'drafts':sum(len(r['editions']) for r in rows),'errors':errors},ensure_ascii=False))
-    if not rows or (args.spend and any(set(r['editions'])!=set(args.languages) for r in rows)): sys.exit(1)
+    if not rows or (args.spend and (not report['page_target']['met'] or any(not r['editions'].get(l,{}).get('review',{}).get('passed') for r in rows for l in args.languages))): sys.exit(1)
 
 
 if __name__=='__main__': main()

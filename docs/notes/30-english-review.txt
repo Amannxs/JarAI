@@ -1,0 +1,36 @@
+JarAI English-first pipeline aur review agent
+
+Source kisi bhi bhasha mein ho, relevant source passages retrieve hote hain.
+Inse Claude English draft banata hai. Isi English headline aur har sentence
+se Hindi, Marathi aur Hinglish translations banti hain. Unke evidence IDs
+original source se jude rehte hain. Agar English fail ho to translation nahi
+banti. Language aur script ke rule-based checks bhi apply hote hain.
+
+Reviewer ko original evidence, English draft aur target draft diye jaate hain.
+Woh language, spelling, grammar, names, dates, numbers, roles, negation,
+attribution aur proposed/completed status dekhta hai. Woh source support aur
+English ke saath meaning compare karta hai. Review fail ya unavailable ho
+ne par item PDF se chhoot sakta hai. Details manifest.json mein milengi.
+Yeh Claude review hai, independent factual verification nahi. Human review
+abhi bhi pending hai. Is stage mein images ka source aur rights manually
+check karna baaki hai.
+
+Har generated PDF ke actual pages count hote hain. Manifest mein target 5–6
+pages aur target mila ya nahi likha hai. Sources ki khabar kam ho ya review
+fail ho to target miss ho sakta hai. News bharne ke liye content invent nahi
+kiya jata. Abhi available sources aur feed limits ki wajah se 5–6 pages ka
+roz guarantee nahi hai. Four-language reviews se API kharcha bhi badhega.
+
+Viva practice
+1. Original source evidence se English draft kyun check karna chahiye?
+2. Translation ke baad numbers aur negation dobara kyun check karte hain?
+3. Review model ka pass hona fact-check ki guarantee kyun nahi hai?
+Exercise: Manifest mein ek review verdict aur uske evidence IDs dekho.
+
+Live test mein 1 article ke 4 drafts bane aur reviewer ne English pass kiya.
+Hindi, Marathi aur Hinglish par issues flag hue. Hindi aur Hinglish ki kuch
+flags galat thi, isliye reviewer ke instructions mein source language aur
+same-wording suggestions ke liye clarification add ki. Yeh final correction
+ke baad live test nahi hua. Isliye reviewer abhi tuning aur human review
+mangta hai. Test mein 5–6 pages nahi bane. Run fail hone par manifest aur
+jahan pass hua wahan PDF local run folder mein milta hai.
