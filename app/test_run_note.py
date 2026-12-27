@@ -53,4 +53,4 @@ class RunNoteTests(unittest.TestCase):
             folder=next(Path(d).iterdir())
             report=json.loads((folder/'manifest.json').read_text())
             self.assertIn('en',report['stories'][0]['editions'])
-            self.assertIn('Issues recorded: 1', (folder/'orchestrator-note.txt').read_text())
+            self.assertIn('Collection aur processing errors: 1', (folder/'orchestrator-note.txt').read_text())

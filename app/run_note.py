@@ -21,6 +21,9 @@ def make_note(report):
            f"English drafts: {editions.get('en',0)}. Source check supported all claims: {supported}."]
     for lang in ('hi','mr','hinglish'):
         lines.append(f"{lang} drafts: {editions.get(lang,0)}. AI review pass: "+str(sum(bool(row.get('editions',{}).get(lang,{}).get('review',{}).get('passed')) for row in rows)))
+    lines.append('AI reviews requiring attention: '+str(sum(
+        record.get('review',{}).get('passed') is False
+        for row in rows for record in row.get('editions',{}).values())))
     lines.append('Blocked translations: '+str(sum(v for (stage,state),v in statuses.items() if stage=='translation' and state=='blocked')))
     if report.get('pages') is not None:
         lines.append('PDF pages: '+', '.join(f'{lang}={pages}' for lang,pages in report['pages'].items()))
@@ -29,7 +32,7 @@ def make_note(report):
         lines.append('PDFs: not generated in this run.')
     lines.append(f"Model requests sent: {req.get('sent',0)}. Cached responses reused: {req.get('reused',0)}. Request cap: {req.get('limit',0)}.")
     errors=report.get('source_errors',[])
-    lines.append(f'Issues recorded: {len(errors)}. Details manifest.json mein hain.')
+    lines.append(f'Collection aur processing errors: {len(errors)}. Review issues ke details manifest.json mein hain.')
     if report.get('fatal_error'): lines.append('Run stopped: '+report['fatal_error'])
     lines.append('Status: '+report.get('run_status','incomplete'))
     lines.append('AI drafts hain. Human fact and language review aur source/image rights review pending hain.')
