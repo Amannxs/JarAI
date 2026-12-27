@@ -1,0 +1,75 @@
+JarAI | 04 | Stage 2.1 aur 2.2 | News sources
+
+RSS ek list hai jisme publisher nayi khabron ke links deta hai.
+Humne Maharashtra coverage ke liye ZIP ke publishers se shuru kiya.
+Sports aur entertainment ki jagah state feeds li, taaki ek hi ghatna
+alag jagah mil sake. Google News ka robots.txt RSS access allow nahi
+karta dikha, isliye humne usse skip kiya.
+
+27 December 2026, 1:15 pm IST ke aas-paas ka sample
+Naam             List mein    Pichhle 24h      Feed mein kya mila
+ABP Majha         10          10               10 lambe text
+TV9 Marathi       59          46               59 lambe text
+Lokmat            10           0               10 chhote text
+Loksatta           ?           ?               301, section page par bheja
+PIB Mumbai        20           9               sirf title aur link
+Mahasamvad        10          10               7 lambe, 3 chhote
+Nandurbar         10           ?               notice list
+Dhule              1           ?               notice list
+Jalgaon            1           ?               notice list
+Nashik             9           ?               notice list
+
+24h count sirf list mein dikhne wale alag links ka hai. Daily average
+ke liye kai din monitor karna hoga. Ek hi khabar ke kai links ho sakte
+hain. Marathi sites par Devanagari title check kiya, language ka alag
+test nahi hua. 120 ya zyada words ko lamba maana. Isse poora article
+hona prove nahi hota. Lokmat ki dates bina timezone ke thi, IST maana.
+District notice ki start date ko publication date nahi maana. PDF nahi
+liye. PIB ki RSS dates missing thi. 20 release pages ke Posted On
+se 9 mile. Ek request timeout hui aur dobara kaam kiya. PIB ka Marathi
+region reg=1 aur Lang=9 hai. Default link doosre region par gaya tha.
+
+Kya ek hi event do jagah mila?
+1. 26 Dec ka national child awards ceremony, PIB 2355507 aur
+https://www.mahasamvad.in/226344/
+https://www.pib.gov.in/PressReleaseIframePage.aspx?PRID=2355507&reg=1&lang=9
+2. Pune pub incident, ABP article 1449225 aur TV9 article 1837587.
+Crime warning aur human review zaroori hai. Kisi child ka naam nahi.
+Dono examples mein independent reporting abhi confirm nahi hai.
+
+Permission ka result
+TV9 aur Lokmat ki initial feed check ke baad terms mein restrictions
+mili. Dono ko repeat collection se hata diya. Loksatta bhi hold par hai.
+ABP aur Mahasamvad par public reuse ki clear permission nahi mili.
+PIB policy mein source credit aur sahi reproduction ki shart hai.
+Rights holder ki authority bhi mention hai. Robots URL ne HTML diya.
+PIB ka automatic collection hold par hai. Chaaron district sites par
+reproduction ke liye pehle email permission chahiye.
+References
+https://www.tv9marathi.com/terms-and-conditions
+https://www.lokmat.com/terms-of-use/
+https://www.loksatta.com/terms-and-conditions/
+https://marathi.abplive.com/disclaimer
+https://www.mahasamvad.in/
+https://www.pib.gov.in/ContentPage.aspx?menuid=137&reg=1&lang=1
+https://nandurbar.gov.in/en/website-policies/
+https://dhule.gov.in/en/website-policies/
+https://jalgaon.gov.in/en/website-policies/
+https://nashik.gov.in/en/website-policies/
+
+JarAI folder mein command
+python3 scripts/check_sources.py
+reports/sources.csv initial sample hai. reports/live.csv repeat test hai.
+Live check mein 6 indexes khule, 4 hold par rahe. Script headlines ya
+articles save nahi karti. Blank ka matlab unknown hai. Source URLs CSV
+mein hain. Duplicate link, galat date aur unsafe XML ke checks pass hue.
+
+Viva mein sawaal
+Kya RSS milne par article publish kar sakte hain?
+Feed padhne aur material dobara publish karne ke rights alag hain.
+
+Project summary so far
+10 sources check kiye. Public evidence ke liye 4 clear permissions ka
+target abhi poora nahi hua. Local edition filhaal optional hai.
+Demo ke liye team apne original reporting notes rakhe. Public edition
+se pehle har passage ke rights aur independent sources check karenge.

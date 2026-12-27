@@ -1,0 +1,13 @@
+.env*
+!.env.example
+*.key
+*.pem
+*.db
+*.sqlite*
+*.zip
+*.sample
+*.release
+private/
+data/
+.venv/
+__pycache__/

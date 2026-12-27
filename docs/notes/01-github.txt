@@ -13,8 +13,8 @@ Branch          main
 Kya check hua?
 GitHub ne read aur write access confirm kiya. Push ka dry run bhi
 successful tha. Dry run sirf check karta hai ki upload ho sakta hai.
-Stage 1 ke documents abhi Cloud mein hain. Unhe GitHub par upload
-nahi kiya gaya hai. Repo public hai, isliye API key, personal details
+Stage 1 ke documents ab GitHub par push ho gaye hain. Raw data upload
+humne nahi kiya hai. Repo public hai, isliye API key, personal details
 aur raw news datasets ko ismein upload mat karna.
 
 Khud kaise check karein?
