@@ -1,0 +1,31 @@
+JarAI | Stage 3 | More news broadsheet
+
+Existing sample mein 7 PIB reports add ki. Ek page par 14 stories aur
+3 previously saved PIB visuals hain. Stories saved press releases se
+short original summaries hain. Headline aur story ke neeche PIB link hai.
+
+Run
+python3 app/broadsheet.py
+data/JarAI-broadsheet.pdf local folder mein banti hai.
+
+Testing
+PDF ek page hai. Size 35 x 55 cm check kiya aur page render karke dekha.
+News short summaries hain. Har report ko detailed passage mein badalna
+aur independent editorial review abhi baaki hai. Har sentence ke
+source evidence links bhi PDF mein abhi nahi hain.
+
+Photo par source diya hai. Non-commercial demo ke liye bhi image reuse
+ki conditions verify karni chahiye. Document unpublished editorial sample
+hai. Original images aur PDF GitHub mein upload nahi hain.
+
+Viva
+1. Source kaise dekhen? Digital PDF ki story ke neeche PIB link kholen.
+2. Kya yeh fully automatic edition hai? Nahi, stories manually selected hain.
+3. Claim supported hai ya nahi kaise jaanenge? Original passage compare karke.
+
+Khud karo
+Ek nayi story ko original PIB link se compare karo.
+
+Project summary so far
+14 stories ka sample broadsheet ready hai. Full article generation,
+claim verification, editor review aur publication pipeline baaki hain.
