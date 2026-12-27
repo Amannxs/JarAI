@@ -1,0 +1,26 @@
+Phase 5 | Haiku 5.5 live testing | 27-28 December 2026 IST
+
+28 December ko midnight ke baad sirf do items mile. Dono hold hue.
+Isliye full test mein 27 aur 28 December ki feed entries use hui.
+Verified PDFs mein printed news 27 December ki thi.
+
+42 stories ki testing mein 8 English drafts ka technical error tha.
+Structured fact-check format aur recheck se unmein se 5 pass hui.
+27 approved English stories ke 81 translations ka review hua.
+English 27 stories, 16 images, 6 pages
+Hindi 13 stories, 5 images, 3 pages
+Marathi 10 stories, 5 images, 2 pages
+Hinglish 15 stories, 7 images, 3 pages
+
+PDF size, links, story IDs, overlap aur translation evidence alignment
+check kiya. English sports page par sirf ek chhoti story thi.
+Marathi correction mein ek validation error hua. Human review pending hai.
+
+Extra batch mein 36 aur stories process hui, 26 English pass hui.
+English ke 36 slots aur 17 possible translation reserves bane.
+Workspace disconnect se pehle 43 drafts per translated language ke
+checkpoint par Hindi 17, Marathi 15 aur Hinglish 22 pass the.
+Is checkpoint ko final PDF count mat samajhna. Connection offline hua.
+Latest confirmed aggregate minimum 889 sent requests, including 5 from
+the midnight test. Actual total aur charge Anthropic Console mein dekhein.
+75 automated tests passed before disconnect. No automatic schedule started.
