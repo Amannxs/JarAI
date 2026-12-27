@@ -1,0 +1,32 @@
+JarAI | Stage 3 | Broadsheet PDF
+
+35 cm x 55 cm page ke liye ek sample PDF banayi. Left aur right
+margin 1 cm aur upar aur neeche 1.5 cm hain. Beech ka print area
+33 cm x 52 cm hai. Page ka grid 8 equal columns ka hai.
+
+Run
+python3 app/broadsheet.py
+PDF data/JarAI-broadsheet.pdf mein milegi. Local saved draft aur
+photos chahiye. Python Playwright aur Chromium zaroori hain.
+
+PDF mein seven existing sample news aur three available photos hain.
+Digital PDF mein story source links diye hain. Abhi har sentence ke
+liye alag clickable evidence PDF mein nahi diya. Local editorial draft
+hai. Images ki reuse permission aur editor approval baaki hain.
+
+Test
+PDF one-page bani. Page size pdfinfo se check ki aur page render
+karke dekha. Sample stories chhoti hone ke kaaran neeche khali jagah
+hai. Final newspaper ke liye zyada reviewed stories zaroori hain.
+
+Viva
+1. Broadsheet kya hai? Newspaper ka ek bada page format.
+2. Live print area kya hai? Margins chhodne ke baad print ka area.
+3. PDF source evidence kaise milegi? Digital story source link se.
+
+Khud karo
+Print preview mein page size aur margins check karo.
+
+Project summary so far
+Sample broadsheet bana. Final content, exact sentence evidence aur
+publication approval abhi baaki hain.
