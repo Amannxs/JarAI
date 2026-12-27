@@ -1,19 +1,20 @@
 JarAI | 03 | Claude API access
 
-Cloud workspace mein ANTHROPIC_API_KEY abhi available nahi hai.
-Isliye Anthropic ko request nahi gayi. Key valid hai ya nahi, ye
-abhi pata nahi hai.
+Pehle is chat ke Cloud environment mein ANTHROPIC_API_KEY missing thi.
+Ab secret ready hai. JarAI ki script ne Anthropic se models ki list
+maangi aur list mil gayi. Key ki value code ya notes mein nahi likhi.
 
-Codex mein is chat ki Cloud environment settings kholo. Saved secret
-ko ANTHROPIC_API_KEY naam se jodo. Allowed domain api.anthropic.com
-rakho. Change ko current chat par apply karo. Key chat mein mat bhejo.
-
-JarAI folder mein check karne ki command
+JarAI folder mein test dobara chalane ki command
 python3 scripts/check_anthropic.py
 
+Test ka result
+Anthropic model list accessible. No text generated.
+
 Viva mein sawaal
-Models ki list milne ka kya matlab hai?
-API ne list dekhne di. Isse credits ya writing quality confirm nahi hoti.
+Kya is test se pata chalta hai ki Claude Marathi news likh sakta hai?
+Is test se sirf models ki list ka access confirm hua. Marathi quality
+check karne ke liye dono models ko wahi 10 news items denge.
 
 Project summary so far
-Check script ready hai. Access verify karna baaki hai.
+API connection verify ho gaya. Credit balance aur text generation abhi
+check nahi kiye. Stage 2 mein pehle news sources test karenge.
