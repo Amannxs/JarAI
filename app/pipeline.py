@@ -126,7 +126,7 @@ def generate(row,lang):
     if lang != 'en':
         raise ValueError('Editorial agent produces the English master only')
     index=row.get('_evidence_index') or build_evidence_index([row])
-    found=search_evidence_index(index,row['title'][:300],row['id'],limit=6)
+    found=row.get('_semantic_passages') or search_evidence_index(index,row['title'][:300],row['id'],limit=6)
     record=editorial_draft(row,found,MODEL,ask)
     return ensure_language(record,lang,translate)
 
@@ -268,6 +268,7 @@ def prepare(row, languages, errors):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--semantic',action='store_true',help='Use local E5 and FAISS for retrieval and candidate events')
     p.add_argument('--max-calls',type=int,default=240,help='Hard per-run request count including retries')
     p.add_argument('--exclude-private-sources',action='store_true',help='Skip user-selected private educational demo feeds')
     p.add_argument('--hours',type=int,default=48)
@@ -295,6 +296,16 @@ def main():
         rows=ranked[:args.limit]
         evidence_index=build_evidence_index(ranked)
         index_hash=save_evidence_index(evidence_index,folder/'evidence-index.json')
+        scoped={}
+        if args.semantic and ranked:
+            from semantic import build, scoped_passages
+            info=build(evidence_index,folder)
+            scoped=scoped_passages(folder)
+            events={sid:event['event_id'] for event in info['events'] for sid in event['source_ids']}
+            for row in ranked:
+                row['event_id']=events[row['id']]
+            report['semantic']={k:info[k] for k in ('stories','passages','candidates')}
+            report['semantic']['events_file']='events.json'
         report.update({'ranking':ranking_audit,'evidence_index':{'file':'evidence-index.json','sha256':index_hash,'version':evidence_index['version']},'collected':len(rows),'preprocessing':audit,'source_errors':errors,'model':MODEL,'paid':args.spend,'stories':rows})
         for row in rows:
             row['editions']={}
@@ -304,10 +315,11 @@ def main():
                 try:
                     row['_evidence_index']={'version':evidence_index['version'],'stories':{row['id']:evidence_index['stories'][row['id']]}}
                     row['_all_evidence_index']=evidence_index
+                    row['_semantic_passages']=scoped.get(row['id'])
                     row['_related_ids']=list(dict.fromkeys(row.get('possible_related',[]) + [r['id'] for r in ranked if row['id'] in r.get('possible_related',[])]))
                     prepare(row, ['en'], errors)
                 finally:
-                    for key in ('_evidence_index','_all_evidence_index','_related_ids'):
+                    for key in ('_evidence_index','_all_evidence_index','_related_ids','_semantic_passages'):
                         row.pop(key,None)
 
             def process_one(fn, row):

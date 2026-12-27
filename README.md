@@ -44,3 +44,25 @@ The daily prototype includes user-selected RSS feeds from the supplied ZIP for t
 Every run writes an `orchestrator-note.txt` summary beside `manifest.json`, including counts, request usage, page counts and incomplete status. The note is generated locally without a model call. If a run stops after its folder is created, the pipeline attempts to save a partial note and manifest.
 
 The print renderer measures stories and photos on a six-column grid. It tries shorter stories in free space and moves overflow onto additional sheets. Smaller editions combine sections. A dedicated opinion section requires explicitly tagged material. The renderer never invents columns or scores to fill space. Each generated PDF has an adjacent language-specific layout JSON with page order, story IDs and measured positions. The HTML view reflows for screens and includes expandable source evidence.
+
+### Local multilingual search and event candidates
+
+From the project root with Python 3.12 and the existing application dependencies, run these commands once.
+
+```sh
+python3 -m venv --system-site-packages .venv
+.venv/bin/python -m pip install -r requirements-semantic.txt
+.venv/bin/python app/semantic.py --setup
+```
+
+Setup downloads the pinned tokenizer and quantized ONNX weights for intfloat/multilingual-e5-small from Hugging Face. Encoding and search run locally. To build from a saved run and search it without Claude, substitute the actual run folder below.
+
+```sh
+.venv/bin/python app/semantic.py --build data/runs/RUN_ID/evidence-index.json
+.venv/bin/python app/semantic.py --query "drinking water shortage"
+.venv/bin/python -m unittest discover -s app
+```
+
+The daily wrapper enables semantic processing when both model files exist. Direct pipeline calls use `--semantic`. The daily index lives in the run folder. Pass `--folder data/runs/RUN_ID` with `--query` to search that run. Use only trusted local FAISS files. Keep passages.json and passages.faiss together.
+
+Drafting ranks up to six passages from the original article using headline similarity. Events.json (filename `events.json`) lists tentative same-day groups across publisher labels. The heuristic checks headline similarity, first body passage similarity, shared words, digits and a short place alias list. Thresholds are experimental. Similarity cannot establish independent reporting. Groups do not change selection, suppress stories or automatically substantiate claims. Existing exact-title checks remain separate.

@@ -1,0 +1,20 @@
+Phase 1 | Multilingual RAG aur event grouping
+
+E5 Small se har story ki headline aur passages ko numbers ke vector
+mein badalte hain. FAISS se meaning ke hisaab se search hoti hai.
+English mein search karo toh Hindi aur Marathi ke results bhi mil sakte hain.
+Daily script model files milne par yeh mode chalu karti hai.
+Draft ko usi article se maximum 6 passages diye jaate hain.
+
+27 December ke saved data par offline test kiya. 280 stories ki 966 entries
+mein se ek hi story mein repeat hone wali 31 entries hata kar 935 index hui.
+Virat Kohli ki car wali English search mein BBC Hindi aur ABP Majha ki
+Marathi headline pehle do results mein mili.
+
+5 possible event groups mile. Date, publisher, headline, body, numbers aur
+kuch common locations check kiye. Har story ka event ID hai. Abhi groups
+review ke liye hain. Kisi ka article delete nahi hota. Do publishers ka
+same news dena independent verification prove nahi karta.
+Phase 2 mein group ka evidence fact checker ke saath connect karna hai.
+
+58 tests pass. Is test mein Claude API calls zero thi. Koi naya PDF nahi bana.
