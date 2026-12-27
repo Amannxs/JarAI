@@ -1,6 +1,7 @@
 """Coordinate a story's editorial stages and keep an auditable status trail."""
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
+from fact_checker import FactValidationError
 
 
 class MasterOrchestrator:
@@ -26,7 +27,11 @@ class MasterOrchestrator:
             issues = []
             if lang == 'en' and self.fact_check:
                 self.mark(row,'fact_check','started',lang)
-                fact = record['fact_check'] = self.fact_check(row,record)
+                try:
+                    fact = record['fact_check'] = self.fact_check(row,record)
+                except FactValidationError as exc:
+                    self.mark(row,'fact_check','failed',lang,str(exc))
+                    raise
                 self.mark(row,'fact_check','source_supported' if fact['all_supported'] else 'needs_review',lang)
                 if not fact['all_supported']:
                     failed = [c for c in fact.get('claims',[]) if c['status']!='supported']
