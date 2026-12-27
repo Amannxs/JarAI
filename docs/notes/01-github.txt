@@ -1,0 +1,34 @@
+JarAI | 01 | GitHub setup
+
+Humne kya kiya?
+Codex ke Cloud workspace mein GitHub se JarAI ki copy banayi.
+Is process ko clone kehte hain. Teeno members ek hi project ke
+changes GitHub par share kar sakte hain.
+
+Files kahan hain?
+Cloud folder    /workspace/JarAI
+GitHub          https://github.com/Amannxs/JarAI
+Branch          main
+
+Kya check hua?
+GitHub ne read aur write access confirm kiya. Push ka dry run bhi
+successful tha. Dry run sirf check karta hai ki upload ho sakta hai.
+Stage 1 ke documents abhi Cloud mein hain. Unhe GitHub par upload
+nahi kiya gaya hai. Repo public hai, isliye API key, personal details
+aur raw news datasets ko ismein upload mat karna.
+
+Khud kaise check karein?
+JarAI folder mein terminal kholkar ye commands chalao.
+git status
+Isse pata chalega kaun si files mein changes baaki hain.
+git log --oneline -3
+Isse aakhri teen saved versions tak dikhte hain.
+
+Viva mein sawaal
+Commit aur push mein kya farq hai?
+Commit project ka ek version local Git mein save karta hai.
+Push us version ko GitHub par bhejta hai.
+
+Project summary so far
+GitHub access check ho gaya. Stage 1 review ka commit 7ee057f hai.
+Agli file 02-stage-1.txt mein project ke decisions samjhaaye hain.

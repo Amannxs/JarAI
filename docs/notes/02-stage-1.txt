@@ -1,0 +1,47 @@
+JarAI | 02 | Stage 1 ka review
+
+Hum kya bana rahe hain?
+Ek digital newspaper jisme reader kisi bhi factual sentence par tap
+karke uska original source, exact lines, publisher aur date dekh sake.
+Ek edition Marathi, Hindi, English aur Hinglish mein milega.
+
+Agentic RAG kaise kaam karega?
+RAG ka matlab hai likhne se pehle relevant information dhoondhna aur
+usi ki madad se jawab likhna. Agent ek AI role hai jo apne kaam ke
+hisaab se agla kadam chun sakta hai.
+
+Maan lo ek notice mein likha hai ki 12 school band rahenge.
+Claude ka writer agent galti se 21 likh deta hai. Hamara code number
+ka farq pakdega. Reviewer agent doosra passage maang sakta hai.
+Agar 21 ka support nahi milta, toh woh sentence publish nahi hoga.
+Editor correction check karke hi story approve karega.
+Yeh samjhane ke liye banaya hua example hai. Abhi test baaki hai.
+
+Humne kya padha?
+AI-Press mein AI se news likhne aur revise karne ka kaam pehle se hai.
+Agent Newsroom alag reports se events ko date ke order mein lagata hai.
+Hum test karenge ki sentence ke saath evidence check karne se kitni
+galtiyan kam hoti hain aur kitni useful information chhoot jaati hai.
+
+Kya decide hua?
+- Claude Console se Anthropic API use karenge. Shuru ka budget $5 hai.
+- Chaaron versions mein naam, dates, numbers aur meaning check karenge.
+- Editor ki approval ke baad hi story publish hogi.
+- Internet band ho toh pehle se saved edition demo mein dikha sakenge.
+
+Viva mein sawaal
+Kya JarAI guarantee karega ki news sach hai?
+Nahi. Original source bhi galat ho sakta hai. Hum check karenge ki
+source mein wahi baat likhi hai ya nahi jo sentence mein kahi gayi hai.
+
+Project summary so far
+Synopsis aur research review ho gaya. Original PDF mein badlaav nahi hua.
+Detailed review docs/stage-1.md mein hai. Guide ke liye proposed draft
+docs/synopsis.md mein hai. ZIP mein 15 source entries mili, jinmein 6
+Marathi ki hain. Inki live availability aur use ki permission abhi
+check karni hai. Model ki accuracy aur cost abhi measure karni hai.
+
+Agla step
+Team ke "next" bolne par Stage 2 mein 8 se 10 news sources check
+karenge. Phir wahi 10 Marathi news items do Claude models ko dekar
+unki writing, galtiyan aur kharcha compare karenge.
