@@ -1,0 +1,39 @@
+JarAI | Stage 3 | RAG retrieval ka pehla module
+
+RAG ka matlab pehle source se relevant passages dhoondhna aur unko
+generation ke waqt model ko dena. Is module mein local PIB fragments
+par search banayi hai. Har result ka passage, publisher, date, URL,
+score aur stable ID milta hai.
+
+Run
+python3 app/retrieval.py "नागपूर औद्योगिक सुरक्षा प्रशिक्षण" --source 2355467
+
+--source se search ek source tak rukti hai. Bina iske sab saved
+passages search hote hain. Data local data/editor.json se aata hai.
+Source material aur API key GitHub mein nahi hain.
+
+Test
+6 automated tests pass hue. Saved Nagpur source par teen results mile.
+Character-based matching related aur unrelated passages dono la sakti
+hai. Pehle test mein common Marathi text ke karan unrelated result bhi
+mila. Isliye sirf search score ko evidence support mat samjho. Editor
+ko source aur event compare karna hoga.
+
+Limitations
+Yeh sirf retrieval hai. Claude ko retrieved passages abhi nahi diye
+jaate. Agents, embeddings, ChromaDB aur automated meaning verification
+abhi nahi bane. Slides mein ChromaDB hai. Keyword comparison se
+measured decision lena baaki hai. Is experiment ne claims ki accuracy
+ya retrieval quality measure nahi ki.
+
+Viva
+1. Retrieval kya karta hai? Query se milte source passages dhoondhta hai.
+2. Kya milta passage hamesha proof hai? Nahi. Context check karna hoga.
+3. Source ID kyun? Wrong event ka passage filter karne mein help hoti hai.
+
+Khud karo
+Upar wali query mein Nagar ka naam badlo aur results compare karo.
+
+Project summary so far
+Local passage search bani. Next step model ko permitted retrieved
+evidence dena aur uske claims ko editor se check karwana hai.
