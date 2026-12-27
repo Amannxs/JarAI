@@ -17,6 +17,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from language_guard import ensure_language, matches
 from orchestrator import MasterOrchestrator
+from preprocess import process
 from review_agent import review
 from credit_control import Requests, CallLimit
 from retrieval import retrieve
@@ -94,7 +95,7 @@ def collect_dw():
     return rows
 
 
-def collect(hours, now=None, today=False):
+def collect(hours, now=None, today=False, include_audit=False):
     now=now or dt.datetime.now(dt.timezone.utc)
     # Feed dates have day precision for Maharashtra. Include the boundary day.
     india=dt.timezone(dt.timedelta(hours=5,minutes=30))
@@ -105,19 +106,8 @@ def collect(hours, now=None, today=False):
     for name,fn in (('collect_maha',collect_maha),('collect_un',collect_un),('collect_dw',collect_dw)):
         try: result.extend(fn())
         except (OSError,ValueError,KeyError,ET.ParseError) as exc: errors.append(f'{name}: {type(exc).__name__}')
-    seen=set(); titles=set(); unique=[]
-    for row in result:
-        title = ' '.join(''.join(c if c.isalnum() or '\u0900' <= c <= '\u097f' else ' '
-                                 for c in row['title'].casefold()).split())
-        try:
-            date = dt.date.fromisoformat(row['date'])
-        except (ValueError, TypeError):
-            errors.append(row['id'] + ' invalid date')
-            continue
-        if row['id'] not in seen and title not in titles and cutoff <= date <= day:
-            titles.add(title)
-            seen.add(row['id']); unique.append(row)
-    return unique,errors
+    unique, audit = process(result, cutoff, day)
+    return (unique, errors, audit) if include_audit else (unique, errors)
 
 
 def generate(row,lang):
@@ -316,10 +306,10 @@ def main():
     if args.spend and not os.getenv('ANTHROPIC_API_KEY'): p.error('ANTHROPIC_API_KEY missing')
     folder=args.output/dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
     folder.mkdir(parents=True,exist_ok=False)
-    rows,errors=collect(args.hours,today=args.today)
+    rows,errors,audit=collect(args.hours,today=args.today,include_audit=True)
     for row in rows: row['category']=category(row)
     rows=rank(rows)[:args.limit]
-    report={'collected':len(rows),'source_errors':errors,'model':MODEL,'paid':args.spend,'stories':rows}
+    report={'collected':len(rows),'preprocessing':audit,'source_errors':errors,'model':MODEL,'paid':args.spend,'stories':rows}
     for row in rows:
         row['editions']={}
     for row in rows:
