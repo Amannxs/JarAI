@@ -23,6 +23,8 @@ from fact_checker import check as check_facts
 from translation_agent import translate_edition
 from preprocess import process
 import private_feeds
+import comparison
+import official_sources
 from ranking import rank, matching
 from review_agent import review
 from credit_control import Requests, CallLimit
@@ -101,7 +103,7 @@ def collect_dw():
     return rows
 
 
-def collect(hours, now=None, today=False, include_audit=False, include_private=False):
+def collect(hours, now=None, today=False, include_audit=False, include_private=False, include_official=False):
     now=now or dt.datetime.now(dt.timezone.utc)
     # Feed dates have day precision for Maharashtra. Include the boundary day.
     india=dt.timezone(dt.timedelta(hours=5,minutes=30))
@@ -117,7 +119,16 @@ def collect(hours, now=None, today=False, include_audit=False, include_private=F
         private_rows,feed_stats,feed_errors=private_feeds.collect(normalize)
         result.extend(private_rows)
         errors.extend(f"{e['publisher']} {e['feed']}: {e['error']}" for e in feed_errors)
+    official_audit={}
+    if include_official:
+        additional,official_audit=official_sources.collect(get,normalize)
+        result.extend(additional)
+        errors.extend(f"{name}: {stats['error']}" for name,stats in official_audit.items() if 'error' in stats)
     unique, audit = process(result, cutoff, day)
+    if include_official:
+        for name,stats in official_audit.items():
+            stats['in_window']=sum(r['publisher']==name for r in unique)
+        audit['official_feeds']=official_audit
     audit['private_feeds']=feed_stats
     return (unique, errors, audit) if include_audit else (unique, errors)
 
@@ -241,25 +252,13 @@ def render(rows, language, folder, require_review=False):
     return True
 
 
-def find_candidates(row, index):
-    candidates=[]
-    # Exact same headline across publishers is only a possible event match.
-    for candidate in row.get('_related_ids', [])[:3]:
-        if candidate not in index['stories']: continue
-        try:
-            candidates.extend(search_evidence_index(index, row['title'][:300], candidate, limit=2))
-        except ValueError:
-            continue
-    return candidates
-
-
 def make_master():
     return MasterOrchestrator(
         generate=lambda story: generate(story, 'en'),
         review=lambda story, lang, record, english: review(story, lang, record, english, ask, MODEL),
         translate=lambda english, lang: translate_edition(english,lang,translate),
         fact_check=lambda story, english: check_facts(story,english,
-            find_candidates(story,story.get('_all_evidence_index',{'stories':{}})),ask,MODEL))
+            story.get('_comparison',[]),ask,MODEL))
 
 
 def prepare(row, languages, errors):
@@ -268,6 +267,7 @@ def prepare(row, languages, errors):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--official',action='store_true',help='Include dated institutional feeds for comparison only')
     p.add_argument('--semantic',action='store_true',help='Use local E5 and FAISS for retrieval and candidate events')
     p.add_argument('--max-calls',type=int,default=240,help='Hard per-run request count including retries')
     p.add_argument('--exclude-private-sources',action='store_true',help='Skip user-selected private educational demo feeds')
@@ -288,15 +288,17 @@ def main():
     folder.mkdir(parents=True,exist_ok=False)
     report={'paid':args.spend,'stories':[], 'source_errors':[], 'model':MODEL, 'run_status':'incomplete'}
     try:
-        rows,errors,audit=collect(args.hours,today=args.today,include_audit=True,include_private=not args.exclude_private_sources)
+        rows,errors,audit=collect(args.hours,today=args.today,include_audit=True,include_private=not args.exclude_private_sources,include_official=args.official)
         for row in rows: row['category']=category(row)
         india=dt.timezone(dt.timedelta(hours=5,minutes=30))
-        ranked=rank(rows, today=dt.datetime.now(india).date())
+        references=[r for r in rows if r['publisher'] in official_sources.FEEDS]
+        ranked=rank([r for r in rows if r['publisher'] not in official_sources.FEEDS], today=dt.datetime.now(india).date())
         ranking_audit=[{'id':r['id'], 'ranking':r['ranking'], 'selected':i<args.limit} for i,r in enumerate(ranked)]
         rows=ranked[:args.limit]
-        evidence_index=build_evidence_index(ranked)
+        evidence_index=build_evidence_index(ranked+references)
         index_hash=save_evidence_index(evidence_index,folder/'evidence-index.json')
         scoped={}
+        info={"events":[]}
         if args.semantic and ranked:
             from semantic import build, scoped_passages
             info=build(evidence_index,folder)
@@ -306,6 +308,18 @@ def main():
                 row['event_id']=events[row['id']]
             report['semantic']={k:info[k] for k in ('stories','passages','candidates')}
             report['semantic']['events_file']='events.json'
+        links=comparison.matches(evidence_index,info['events'])
+        comparisons={}
+        for row in rows:
+            extra=comparison.candidates(row,evidence_index,links[row['id']])
+            comparisons[row['id']]=extra
+            row['comparison_sources']=[dict(source_id=e['source_id'],publisher=e['publisher'],
+                url=e['url'],date=e['date'],match=e['match'],
+                official=official_sources.official(e['publisher'],e['url']))
+                for e in {p['source_id']:p for p in extra}.values()]
+        report['comparison']={'reference_articles':len(references),
+            'with_candidates':sum(bool(r['comparison_sources']) for r in rows),
+            'with_official_candidates':sum(any(c['official'] for c in r['comparison_sources']) for r in rows)}
         report.update({'ranking':ranking_audit,'evidence_index':{'file':'evidence-index.json','sha256':index_hash,'version':evidence_index['version']},'collected':len(rows),'preprocessing':audit,'source_errors':errors,'model':MODEL,'paid':args.spend,'stories':rows})
         for row in rows:
             row['editions']={}
@@ -314,12 +328,11 @@ def main():
                 row['image_data'] = fetch_image(row) if row['photo'] else ''
                 try:
                     row['_evidence_index']={'version':evidence_index['version'],'stories':{row['id']:evidence_index['stories'][row['id']]}}
-                    row['_all_evidence_index']=evidence_index
+                    row['_comparison']=comparisons[row['id']]
                     row['_semantic_passages']=scoped.get(row['id'])
-                    row['_related_ids']=list(dict.fromkeys(row.get('possible_related',[]) + [r['id'] for r in ranked if row['id'] in r.get('possible_related',[])]))
                     prepare(row, ['en'], errors)
                 finally:
-                    for key in ('_evidence_index','_all_evidence_index','_related_ids','_semantic_passages'):
+                    for key in ('_evidence_index','_comparison','_semantic_passages'):
                         row.pop(key,None)
 
             def process_one(fn, row):

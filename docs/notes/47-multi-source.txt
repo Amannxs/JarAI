@@ -1,0 +1,22 @@
+Phase 2 | Ek news ko doosre sources ke saath compare karna
+
+Daily pipeline ab same date ki similar news ko Fact Checking Agent tak
+bhejti hai. Ek primary report ke saath maximum 3 doosre publishers ki
+headline aur pehla alag passage ja sakta hai. Link, publisher aur date
+bhi saath jaate hain. Sirf doosre publisher ke evidence se koi claim
+pass nahi hoga. Do reports ek hi agency se aa sakti hain.
+
+RBI, NASA, WHO aur PIB ki feeds comparison ke liye jodi hain.
+27 December ke saved 280 articles mein 5 possible groups mile. Inki
+10 reports ke fact-check requests ko mock response se test kiya.
+
+Live test mein 72 hours ka India calendar-date filter use hua.
+329 articles index hue. 100 selected mein Tel Aviv protest par BBC aur
+DW ka ek possible pair mila. 1 RBI aur 3 NASA records date window mein
+the. Selected news se koi official match nahi mila.
+WHO ke 30 records ki dates link se match nahi hui. Baaki 53 window
+ke bahar the. PIB ke 20 records mein date missing thi.
+Pehle PIB network error hua. Retry ke baad collection bina error chali.
+
+63 tests pass hue. Claude calls zero. Live AI verdict aur independent
+verification abhi test nahi hui. Is step mein PDF generate nahi ki.

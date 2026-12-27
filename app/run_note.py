@@ -19,6 +19,12 @@ def make_note(report):
            f"Collected after filtering: {audit.get('accepted',len(rows))}. Duplicates removed: {audit.get('duplicates',0)}. Invalid: {audit.get('invalid',0)}.",
            f"Selected stories: {len(rows)}. Image successfully loaded: {images}.",
            f"English drafts: {editions.get('en',0)}. Source check supported all claims: {supported}."]
+    if 'comparison' in report:
+        coverage=report['comparison']
+        lines.append(f"Additional official feed articles: {coverage['reference_articles']}. "
+                     f"Selected stories with comparison candidates: {coverage['with_candidates']}. "
+                     f"With official candidates: {coverage['with_official_candidates']}. "
+                     "Matching alone does not verify a claim.")
     for lang in ('hi','mr','hinglish'):
         lines.append(f"{lang} drafts: {editions.get(lang,0)}. AI review pass: "+str(sum(bool(row.get('editions',{}).get(lang,{}).get('review',{}).get('passed')) for row in rows)))
     lines.append('AI reviews requiring attention: '+str(sum(
