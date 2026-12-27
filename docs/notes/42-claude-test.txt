@@ -24,3 +24,7 @@ $5/million output ke assumption par approx $0.0207 estimate. Actual billing
 Anthropic Console par check karein. No further model requests were made to fix
 reviewer problems in this step. Local code aur notes GitHub par hain. Full
 pipeline aur four-language daily edition ko aur test aur review chahiye.
+Reviewer instructions ko clarify kiya gaya hai ki sirf preferred style ke
+liye failure na de aur uncertain grammar explanation par claim na kare.
+Is change ka Claude ke saath naya live test nahi hua. Ek sentence ka natural
+language review aur human check abhi bhi zaroori hai.
