@@ -17,6 +17,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from language_guard import ensure_language, matches
 from orchestrator import MasterOrchestrator
+from run_note import write_note
 from editorial_agent import draft as editorial_draft, paragraphs
 from fact_checker import check as check_facts
 from translation_agent import translate_edition
@@ -316,51 +317,62 @@ def main():
     if args.spend and not os.getenv('ANTHROPIC_API_KEY'): p.error('ANTHROPIC_API_KEY missing')
     folder=args.output/dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
     folder.mkdir(parents=True,exist_ok=False)
-    rows,errors,audit=collect(args.hours,today=args.today,include_audit=True,include_private=not args.exclude_private_sources)
-    for row in rows: row['category']=category(row)
-    india=dt.timezone(dt.timedelta(hours=5,minutes=30))
-    ranked=rank(rows, today=dt.datetime.now(india).date())
-    ranking_audit=[{'id':r['id'], 'ranking':r['ranking'], 'selected':i<args.limit} for i,r in enumerate(ranked)]
-    rows=ranked[:args.limit]
-    evidence_index=build_evidence_index(ranked)
-    index_hash=save_evidence_index(evidence_index,folder/'evidence-index.json')
-    report={'ranking':ranking_audit,'evidence_index':{'file':'evidence-index.json','sha256':index_hash,'version':evidence_index['version']},'collected':len(rows),'preprocessing':audit,'source_errors':errors,'model':MODEL,'paid':args.spend,'stories':rows}
-    for row in rows:
-        row['editions']={}
-    for row in rows:
-        if args.spend:
-            row['image_data'] = fetch_image(row) if row['photo'] else ''
-            try:
-                row['_evidence_index']={'version':evidence_index['version'],'stories':{row['id']:evidence_index['stories'][row['id']]}}
-                row['_all_evidence_index']=evidence_index
-                row['_related_ids']=list(dict.fromkeys(row.get('possible_related',[]) + [r['id'] for r in ranked if row['id'] in r.get('possible_related',[])]))
+    report={'paid':args.spend,'stories':[], 'source_errors':[], 'model':MODEL, 'run_status':'incomplete'}
+    try:
+        rows,errors,audit=collect(args.hours,today=args.today,include_audit=True,include_private=not args.exclude_private_sources)
+        for row in rows: row['category']=category(row)
+        india=dt.timezone(dt.timedelta(hours=5,minutes=30))
+        ranked=rank(rows, today=dt.datetime.now(india).date())
+        ranking_audit=[{'id':r['id'], 'ranking':r['ranking'], 'selected':i<args.limit} for i,r in enumerate(ranked)]
+        rows=ranked[:args.limit]
+        evidence_index=build_evidence_index(ranked)
+        index_hash=save_evidence_index(evidence_index,folder/'evidence-index.json')
+        report.update({'ranking':ranking_audit,'evidence_index':{'file':'evidence-index.json','sha256':index_hash,'version':evidence_index['version']},'collected':len(rows),'preprocessing':audit,'source_errors':errors,'model':MODEL,'paid':args.spend,'stories':rows})
+        for row in rows:
+            row['editions']={}
+        for row in rows:
+            if args.spend:
+                row['image_data'] = fetch_image(row) if row['photo'] else ''
                 try:
-                    prepare(row, args.languages, errors)
-                finally:
-                    row.pop('_evidence_index',None)
-                    row.pop('_all_evidence_index',None)
-                    row.pop('_related_ids',None)
-            except CallLimit:
-                errors.append('Request limit reached')
-                break
-            except (OSError,ValueError,KeyError,TypeError,IndexError) as exc:
-                errors.append(f"{row['id']} processing: {type(exc).__name__}")
-            (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
-    report['requests'] = dict(sent=requests.calls, reused=requests.hits, limit=requests.maximum)
-    (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
-    if args.spend:
-        import fitz
-        report['pages']={}
-        report['included'] = {lang:sum(bool(r['editions'].get(lang,{}).get('review',{}).get('passed'))
-                                       for r in rows) for lang in args.languages}
-        for lang in dict.fromkeys(args.languages):
-            if render(rows,lang,folder,require_review=True):
-                with fitz.open(folder/(lang+'.pdf')) as doc: report['pages'][lang]=len(doc)
-            else: report['pages'][lang]=0
-        report['page_target']={'minimum':5,'preferred':6,'met':all(n >= 5 for n in report['pages'].values())}
+                    row['_evidence_index']={'version':evidence_index['version'],'stories':{row['id']:evidence_index['stories'][row['id']]}}
+                    row['_all_evidence_index']=evidence_index
+                    row['_related_ids']=list(dict.fromkeys(row.get('possible_related',[]) + [r['id'] for r in ranked if row['id'] in r.get('possible_related',[])]))
+                    try:
+                        prepare(row, args.languages, errors)
+                    finally:
+                        row.pop('_evidence_index',None)
+                        row.pop('_all_evidence_index',None)
+                        row.pop('_related_ids',None)
+                except CallLimit:
+                    errors.append('Request limit reached')
+                    break
+                except (OSError,ValueError,KeyError,TypeError,IndexError) as exc:
+                    errors.append(f"{row['id']} processing: {type(exc).__name__}")
+                (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+        report['requests'] = dict(sent=requests.calls, reused=requests.hits, limit=requests.maximum)
         (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
-    print(json.dumps({'folder':str(folder),'stories':len(rows),'drafts':sum(len(r['editions']) for r in rows),'errors':errors},ensure_ascii=False))
-    if not rows or (args.spend and (errors or not report['page_target']['met'])):
+        if args.spend:
+            import fitz
+            report['pages']={}
+            report['included'] = {lang:sum(bool(r['editions'].get(lang,{}).get('review',{}).get('passed'))
+                                           for r in rows) for lang in args.languages}
+            for lang in dict.fromkeys(args.languages):
+                if render(rows,lang,folder,require_review=True):
+                    with fitz.open(folder/(lang+'.pdf')) as doc: report['pages'][lang]=len(doc)
+                else: report['pages'][lang]=0
+            report['page_target']={'minimum':5,'preferred':6,'met':all(n >= 5 for n in report['pages'].values())}
+            (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
+        print(json.dumps({'folder':str(folder),'stories':len(rows),'drafts':sum(len(r['editions']) for r in rows),'errors':errors},ensure_ascii=False))
+        report['run_status']='incomplete' if not rows or errors or (args.spend and not report['page_target']['met']) else ('complete' if args.spend else 'collection_complete')
+
+    except BaseException as exc:
+        report['fatal_error']=type(exc).__name__
+        raise
+    finally:
+        report['requests'] = dict(sent=requests.calls, reused=requests.hits, limit=requests.maximum)
+        (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
+        write_note(folder, report)
+    if report['run_status']=='incomplete':
         sys.exit(1)
 
 

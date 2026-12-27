@@ -1,0 +1,44 @@
+"""Create a short factual Hinglish summary from the orchestrator's local report."""
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+
+
+def make_note(report):
+    rows=report.get('stories',[])
+    statuses=Counter((event.get('stage'),event.get('status')) for row in rows for event in row.get('stage_history',[]))
+    editions=Counter(lang for row in rows for lang in row.get('editions',{}))
+    supported=sum(bool(row.get('editions',{}).get('en',{}).get('fact_check',{}).get('all_supported')) for row in rows)
+    images=sum(bool(row.get('image_data')) for row in rows)
+    req=report.get('requests',{})
+    audit=report.get('preprocessing',{}).get('counts',{})
+    lines=['JarAI - Master Orchestrator run note',
+           'Time (UTC): '+datetime.now(timezone.utc).isoformat(),
+           'Mode: '+('Claude processing' if report.get('paid') else 'collection only'),
+           'Flow: collection -> cleaning -> ranking -> RAG -> English draft -> source check -> review -> translation -> review -> PDF',
+           f"Collected after filtering: {audit.get('accepted',len(rows))}. Duplicates removed: {audit.get('duplicates',0)}. Invalid: {audit.get('invalid',0)}.",
+           f"Selected stories: {len(rows)}. Image successfully loaded: {images}.",
+           f"English drafts: {editions.get('en',0)}. Source check supported all claims: {supported}."]
+    for lang in ('hi','mr','hinglish'):
+        lines.append(f"{lang} drafts: {editions.get(lang,0)}. AI review pass: "+str(sum(bool(row.get('editions',{}).get(lang,{}).get('review',{}).get('passed')) for row in rows)))
+    lines.append('Blocked translations: '+str(sum(v for (stage,state),v in statuses.items() if stage=='translation' and state=='blocked')))
+    if report.get('pages') is not None:
+        lines.append('PDF pages: '+', '.join(f'{lang}={pages}' for lang,pages in report['pages'].items()))
+        lines.append('Minimum page target: '+('met' if report.get('page_target',{}).get('met') else 'not met'))
+    else:
+        lines.append('PDFs: not generated in this run.')
+    lines.append(f"Model requests sent: {req.get('sent',0)}. Cached responses reused: {req.get('reused',0)}. Request cap: {req.get('limit',0)}.")
+    errors=report.get('source_errors',[])
+    lines.append(f'Issues recorded: {len(errors)}. Details manifest.json mein hain.')
+    if report.get('fatal_error'): lines.append('Run stopped: '+report['fatal_error'])
+    lines.append('Status: '+report.get('run_status','incomplete'))
+    lines.append('AI drafts hain. Human fact and language review aur source/image rights review pending hain.')
+    return '\n'.join(lines)+'\n'
+
+
+def write_note(folder, report):
+    path=Path(folder)/'orchestrator-note.txt'
+    tmp=path.with_suffix('.tmp')
+    tmp.write_text(make_note(report),encoding='utf8')
+    tmp.replace(path)
+    return path

@@ -1,0 +1,27 @@
+Master Orchestrator ka run note
+
+Har pipeline run ke folder mein orchestrator-note.txt save hota hai. Note
+mein collection mode, workflow, selected stories, loaded images, English
+drafts, source checks, translated drafts, review pass, blocked translations,
+PDF pages, request count, cache reuse, issues aur run status ka short summary
+milta hai. Details manifest.json aur har story ki stage_history mein hain.
+Failure ya interruption ke baad bhi, run folder ban chuka ho aur file writing
+possible ho, toh incomplete status aur error type record hota hai. Note koi
+nayi model request use nahi karta.
+
+Offline tests collection-only, partial failure aur unexpected error ko cover
+karte hain. Free Anthropic model-list aur configured Haiku 4.5 model lookup
+successful rahe. Is check mein koi text generation nahi hui. Model access
+hone se current balance ya full pipeline quality prove nahi hoti.
+
+Team ne paid test se pehle puchne ko kaha hai. Small test ke liye 1 story,
+4 languages aur limited requests se shuruaat kar sakte hain. Source review
+fail hua toh translations nahi banengi. Yeh request cap hai, dollar cap
+nahi. 5–6 page goal ek-story test ka purpose nahi hai. Live test aur outputs
+ki accuracy abhi verify hona baaki hai.
+
+Viva practice
+1. Run note aur manifest ka kya kaam hai?
+2. API model-list check se model output quality kyun prove nahi hoti?
+3. Request cap aur dollar budget mein kya antar hai?
+Exercise - Ek mock run ka note aur manifest compare karo.
