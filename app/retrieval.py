@@ -45,7 +45,7 @@ def retrieve(stories, query, source_id=None, limit=3):
             score = numerator / sqrt(sum(c*c for c in q.values()) * sum(c*c for c in vec.values()))
             found.append({"id": stable_id, "source_id": identifier, "passage": passage,
                           "url": story.get("source", ""), "date": story.get("date", ""),
-                          "publisher": "PIB Mumbai", "score": round(score, 6)})
+                          "publisher": story.get("publisher", "PIB Mumbai"), "score": round(score, 6)})
     return sorted(found, key=lambda x: (-x["score"], x["source_id"], x["id"]))[:limit]
 
 

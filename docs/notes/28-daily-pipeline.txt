@@ -1,0 +1,40 @@
+JarAI daily pipeline prototype
+
+Is step mein Mahasamvad, UN News aur DW World feed ko collection se joda hai.
+--today India ki aaj ki date leta hai. Har source ki feed mein items
+limited hote hain, isliye yeh poori duniya ki sabhi news nahi hai.
+UN aur DW RSS mein short descriptions hain. Unse short news hi banegi.
+Photos ko download karke jahan possible ho draft PDF mein lagate hain.
+Har source ki date, link, publisher aur evidence IDs manifest mein hain.
+
+Pipeline same-story passages ko character trigram retrieval se laati hai.
+Claude Haiku in passages se English, Hindi, Marathi aur Hinglish drafts
+banata hai. Har sentence ko evidence ID deni hoti hai. ID ka valid hona
+claim ke sach hone ka proof nahi hai. Saare drafts pending review hain.
+Buniyaadi category aur recency ordering rules se hoti hai. Yeh abhi trained
+ranking agent ya independent fact-checking agent nahi hai. Four drafts same
+source se independently generate hote hain. Translation agent chain aur
+same meaning ki automatic verification abhi implement nahi hui hai.
+
+Run: python3 app/pipeline.py --today --limit 8 --languages en hi mr hinglish --spend
+API calls paid hain. Key ANTHROPIC_API_KEY mein honi chahiye. Output ka
+manifest source errors aur incomplete editions dikhata hai. Bina --spend
+collection hoti hai, Claude request nahi jaati. Daily script:
+scripts/daily_edition.sh . Roz automatic run ke liye persistent scheduler,
+key aur installed dependencies chahiye. Is environment mein scheduler set
+nahi kiya hai. News aur image reuse ki permissions aur editorial review
+abhi pending hain. Pipeline purani news ko aaj ki news nahi batati.
+
+Viva practice:
+1. Source date aur India ki local date alag hone par kya hoga?
+2. Evidence ID valid hone se factual correctness kyun prove nahi hoti?
+3. Short RSS description se bada passage banana risky kyun hai?
+Exercise: Ek generated claim ka evidence ID manifest mein dhundo aur source
+link se compare karo.
+
+27 December test: 8 current-date stories, 4 Mahasamvad and 4 DW.
+Four editions produced 32 drafts. Three source photos decoded successfully.
+Each edition has one PDF page and 8 source links. No model errors reported.
+Estimated model cost for this run $0.109. Separate earlier test runs also
+used credits. Check Anthropic billing for actual total. International stories
+in this run use short DW RSS descriptions. Rights and fact review remain.

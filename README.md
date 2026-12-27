@@ -18,3 +18,9 @@ python3 scripts/check_sources.py
 ```
 
 The last command contacts public indexes and skips restricted endpoints. Source availability changes. Keep private data outside Git. The optional model pilot uses a saved ANTHROPIC_API_KEY and can incur charges. Read [pilot notes](docs/notes/05-models.txt) before running it.
+
+## Automated daily edition prototype
+
+Run `python3 app/pipeline.py --today --limit 8 --languages en hi mr hinglish --spend` to collect current India-date news and generate source-linked draft editions. This uses Anthropic Haiku and costs API credits. `ANTHROPIC_API_KEY` must be set. Install Pillow, Playwright, PyMuPDF and Chromium with Devanagari fonts for image and PDF generation. Output appears under ignored `data/runs/`. Without `--spend`, collection is free and no model requests or PDFs are made. `scripts/daily_edition.sh` runs up to 30 stories in four languages, subject to feed availability.
+
+Source coverage currently includes Mahasamvad, UN News and DW World RSS feeds. UN and DW RSS summaries are short, so international drafts are correspondingly short. Only available feed items are collected. Category matching and ordering are basic heuristics, and retrieval uses local character trigrams. Each model claim includes a retrieved passage ID. This validates ID references, not factual accuracy. Four editions are independently drafted from evidence. They are not yet a translation-agent chain. Images, drafts and original materials need rights and editorial review before publication. Review `manifest.json` for errors and partial editions. This script does not itself run at a scheduled time. A persistent scheduler with the key configured is required for daily runs.
