@@ -15,6 +15,7 @@ import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.parse import urlsplit
+from language_guard import ensure_language, matches
 from retrieval import retrieve
 from rag_writer import validate
 from weekly_collect import clean
@@ -109,6 +110,9 @@ def collect(hours, now=None, today=False):
 
 
 def generate(row,lang):
+    if lang == 'hinglish' and row['publisher']=='Mahasamvad':
+        base = generate(row,'en')
+        return ensure_language(dict(base,translated_from='en'),lang,translate,True)
     # Query is scoped to the story, so unrelated coverage cannot contaminate it.
     found=retrieve({row['id']:row},row['title'],row['id'],limit=6)
     if not found:
@@ -121,6 +125,18 @@ def generate(row,lang):
                        'Use 1 to 6 sentences. Schema: {"headline":{"text":"...","evidence":["id"]},'
                        '"sentences":[{"text":"...","evidence":["id"]}]}. '),
              'messages':[{'role':'user','content':json.dumps([{'id':r['id'],'text':r['passage']} for r in found],ensure_ascii=False)}]}
+    raw, usage = ask(payload)
+    draft=validate(json.loads(raw),{r['id'] for r in found})
+    record = {'draft':draft,'evidence':found,'status':'pending','usage':usage}
+    return ensure_language(record,lang,translate)
+
+
+def translate(prompt, lines):
+    return ask({'model':MODEL,'max_tokens':2200,'temperature':0,'system':prompt,
+                'messages':[{'role':'user','content':json.dumps(lines,ensure_ascii=False)}]})
+
+
+def ask(payload):
     key=os.environ.get('ANTHROPIC_API_KEY')
     if not key: raise ValueError('ANTHROPIC_API_KEY missing')
     req=urllib.request.Request('https://api.anthropic.com/v1/messages',data=json.dumps(payload).encode(),
@@ -131,9 +147,7 @@ def generate(row,lang):
     if result.get('stop_reason') != 'end_turn': raise ValueError('Incomplete model response')
     raw=result['content'][0]['text'].strip()
     raw=re.sub(r'^```(?:json)?\s*|\s*```$', '', raw, flags=re.I)
-    draft=validate(json.loads(raw),{r['id'] for r in found})
-    usage=result['usage']
-    return {'draft':draft,'evidence':found,'status':'pending','usage':usage}
+    return raw, result['usage']
 
 
 def rank(rows):
@@ -197,7 +211,10 @@ def render(rows, language, folder):
     for row in rows:
         record=row['editions'].get(language)
         if not record: continue
-        d=record['draft']; evidence={e['id']:e for e in record['evidence']}
+        d=record['draft']
+        if not matches(d,language):
+            raise ValueError('Wrong language in '+language+' edition')
+        evidence={e['id']:e for e in record['evidence']}
         details=''.join('<li><b>'+esc(k)+'</b> '+esc(v['passage'])+'</li>' for k,v in evidence.items())
         claims=' '.join(esc(s['text'])+' <sup>['+esc(', '.join(s['evidence']))+']</sup>' for s in d['sentences'])
         photo = row.get('image_data', '')
@@ -244,18 +261,28 @@ def main():
         if args.spend:
             row['image_data'] = fetch_image(row) if row['photo'] else ''
             with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
-                futures = {executor.submit(generate,row,lang):lang for lang in dict.fromkeys(args.languages)}
+                languages = dict.fromkeys(args.languages)
+                via_en = row['publisher']=='Mahasamvad' and 'en' in languages and 'hinglish' in languages
+                if via_en:
+                    languages.pop('hinglish')
+                futures = {executor.submit(generate,row,lang):lang for lang in languages}
                 for future in concurrent.futures.as_completed(futures):
                     lang = futures[future]
                     try: row['editions'][lang]=future.result()
                     except (OSError,ValueError,KeyError,TypeError) as exc:
                         errors.append(f"{row['id']} {lang}: {type(exc).__name__}")
+            if via_en and 'en' in row['editions']:
+                try:
+                    base = dict(row['editions']['en'],translated_from='en')
+                    row['editions']['hinglish'] = ensure_language(base,'hinglish',translate,True)
+                except (OSError,ValueError,KeyError,TypeError) as exc:
+                    errors.append(f"{row['id']} hinglish: {type(exc).__name__}")
         (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
     (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
     if args.spend:
         for lang in dict.fromkeys(args.languages): render(rows,lang,folder)
     print(json.dumps({'folder':str(folder),'stories':len(rows),'drafts':sum(len(r['editions']) for r in rows),'errors':errors},ensure_ascii=False))
-    if not rows or (args.spend and not any(r['editions'] for r in rows)): sys.exit(1)
+    if not rows or (args.spend and any(set(r['editions'])!=set(args.languages) for r in rows)): sys.exit(1)
 
 
 if __name__=='__main__': main()
