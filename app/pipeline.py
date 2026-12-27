@@ -16,6 +16,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 from language_guard import ensure_language, matches
+from orchestrator import MasterOrchestrator
 from review_agent import review
 from credit_control import Requests, CallLimit
 from retrieval import retrieve
@@ -288,25 +289,13 @@ def render(rows, language, folder, require_review=False):
 
 
 def prepare(row, languages, errors):
-    english = generate(row,'en')
-    row['editions']['en'] = english
-    english['review'] = review(row,'en',english,english,ask,MODEL)
-    if not english['review']['passed']:
-        return
-
-    def translated(lang):
-        base = {k:english[k] for k in ('draft','evidence','status')}
-        record = ensure_language(dict(base,translated_from='en'),lang,translate,True)
-        record['review'] = review(row,lang,record,english,ask,MODEL)
-        return record
-
-    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-        jobs = {pool.submit(translated,l):l for l in dict.fromkeys(languages) if l!='en'}
-        for job,lang in jobs.items():
-            try:
-                row['editions'][lang] = job.result()
-            except (ValueError,KeyError,TypeError,OSError,IndexError) as exc:
-                errors.append(f"{row['id']} {lang}: {type(exc).__name__}")
+    master = MasterOrchestrator(
+        generate=lambda story: generate(story, 'en'),
+        review=lambda story, lang, record, english: review(story, lang, record, english, ask, MODEL),
+        translate=lambda english, lang: ensure_language(
+            dict({k:english[k] for k in ('draft','evidence','status')}, translated_from='en'),
+            lang, translate, True))
+    master.process(row, languages)
 
 
 def main():
@@ -342,7 +331,7 @@ def main():
                 errors.append('Request limit reached')
                 break
             except (OSError,ValueError,KeyError,TypeError,IndexError) as exc:
-                errors.append(f"{row['id']} English: {type(exc).__name__}")
+                errors.append(f"{row['id']} processing: {type(exc).__name__}")
             (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
     report['requests'] = dict(sent=requests.calls, reused=requests.hits, limit=requests.maximum)
     (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
@@ -358,7 +347,7 @@ def main():
         report['page_target']={'minimum':5,'preferred':6,'met':all(n >= 5 for n in report['pages'].values())}
         (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
     print(json.dumps({'folder':str(folder),'stories':len(rows),'drafts':sum(len(r['editions']) for r in rows),'errors':errors},ensure_ascii=False))
-    if not rows or (args.spend and not report['page_target']['met']):
+    if not rows or (args.spend and (errors or not report['page_target']['met'])):
         sys.exit(1)
 
 
