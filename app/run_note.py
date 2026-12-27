@@ -19,6 +19,16 @@ def make_note(report):
            f"Collected after filtering: {audit.get('accepted',len(rows))}. Duplicates removed: {audit.get('duplicates',0)}. Invalid: {audit.get('invalid',0)}.",
            f"Selected stories: {len(rows)}. Image successfully loaded: {images}.",
            f"English drafts: {editions.get('en',0)}. Source check supported all claims: {supported}."]
+    if report.get('paid'):
+        repaired=sum(r['editions'].get(lang,{}).get('decision')=='approve'
+                     for r in rows for lang in r.get('revisions',{}))
+        attempts=report.get('replacements',[])
+        filled=sum(a['approved'] for a in attempts if a.get('approved') and a['for']!='translation_reserve')
+        lines.append(f"Correction attempts: {statuses['correction','started']}. Revisions passed: {repaired}.")
+        lines.append(f"Extra ranked stories tried: {len(attempts)}. English gaps filled: {filled}. "
+                     f"Translation gaps filled: {sum(len(r.get('replaces',{})) for r in rows)}.")
+        if report.get('included'):
+            lines.append('PDF stories: '+', '.join(f'{k}={v}' for k,v in report['included'].items()))
     if 'comparison' in report:
         coverage=report['comparison']
         lines.append(f"Additional official feed articles: {coverage['reference_articles']}. "

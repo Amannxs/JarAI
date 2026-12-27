@@ -17,6 +17,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from language_guard import ensure_language, matches
 from orchestrator import MasterOrchestrator
+from correction_agent import correct
 from run_note import write_note
 from editorial_agent import draft as editorial_draft, paragraphs
 from fact_checker import check as check_facts
@@ -213,6 +214,17 @@ def fetch_image(row):
         return ''
 
 
+def passed(row,lang):
+    en=row['editions'].get('en',{})
+    return bool(en.get('fact_check',{}).get('all_supported') and
+                en.get('review',{}).get('passed') and
+                row['editions'].get(lang,{}).get('review',{}).get('passed'))
+
+
+def printable(row,lang):
+    return passed(row,lang) and (not row.get('reserve_only') or lang in row.get('replaces',{}))
+
+
 def render(rows, language, folder, require_review=False):
     esc=html.escape
     cards=[]
@@ -220,7 +232,7 @@ def render(rows, language, folder, require_review=False):
     for row in rows:
         record=row['editions'].get(language)
         if not record or (require_review and not record.get('review',{}).get('passed')): continue
-        if require_review and not row['editions'].get('en',{}).get('review',{}).get('passed'): continue
+        if require_review and not printable(row,language): continue
         if 'review' in record and not record['review'].get('passed'): continue
         d=record['draft']
         if not matches(d,language):
@@ -257,6 +269,7 @@ def make_master():
         generate=lambda story: generate(story, 'en'),
         review=lambda story, lang, record, english: review(story, lang, record, english, ask, MODEL),
         translate=lambda english, lang: translate_edition(english,lang,translate),
+        correct=lambda row,record,lang,english,issues,n: correct(row,record,lang,english,issues,n,ask,MODEL),
         fact_check=lambda story, english: check_facts(story,english,
             story.get('_comparison',[]),ask,MODEL))
 
@@ -273,11 +286,14 @@ def main():
     p.add_argument('--exclude-private-sources',action='store_true',help='Skip user-selected private educational demo feeds')
     p.add_argument('--hours',type=int,default=48)
     p.add_argument('--today',action='store_true',help='Use current date in India; source date precision varies')
-    p.add_argument('--limit',type=int,default=10,help='Maximum articles per run')
+    p.add_argument('--limit',type=int,default=10,help='Target stories per edition')
+    p.add_argument('--max-replacements',type=int,default=0,help='Extra ranked stories allowed, including translation reserves')
     p.add_argument('--languages',nargs='+',choices=list(LANG),default=['mr'])
     p.add_argument('--spend',action='store_true',help='Permit paid Claude requests')
     p.add_argument('--output',type=Path,default=ROOT/'data'/'runs')
     args=p.parse_args()
+    if not 0<=args.max_replacements<=100:
+        p.error('max-replacements must be 0–100')
     if args.max_calls < 0:
         p.error('max-calls must be nonnegative')
     global requests
@@ -310,16 +326,21 @@ def main():
             report['semantic']['events_file']='events.json'
         links=comparison.matches(evidence_index,info['events'])
         comparisons={}
-        for row in rows:
+        def attach_sources(row):
             extra=comparison.candidates(row,evidence_index,links[row['id']])
             comparisons[row['id']]=extra
             row['comparison_sources']=[dict(source_id=e['source_id'],publisher=e['publisher'],
                 url=e['url'],date=e['date'],match=e['match'],
                 official=official_sources.official(e['publisher'],e['url']))
                 for e in {p['source_id']:p for p in extra}.values()]
-        report['comparison']={'reference_articles':len(references),
-            'with_candidates':sum(bool(r['comparison_sources']) for r in rows),
-            'with_official_candidates':sum(any(c['official'] for c in r['comparison_sources']) for r in rows)}
+        for row in rows:
+            attach_sources(row)
+        def update_counts():
+            report['collected']=len(rows)
+            report['comparison']={'reference_articles':len(references),
+                'with_candidates':sum(bool(r['comparison_sources']) for r in rows),
+                'with_official_candidates':sum(any(c['official'] for c in r['comparison_sources']) for r in rows)}
+        update_counts()
         report.update({'ranking':ranking_audit,'evidence_index':{'file':'evidence-index.json','sha256':index_hash,'version':evidence_index['version']},'collected':len(rows),'preprocessing':audit,'source_errors':errors,'model':MODEL,'paid':args.spend,'stories':rows})
         for row in rows:
             row['editions']={}
@@ -354,27 +375,76 @@ def main():
                     checkpoint()
                     if 'Request limit reached' in results: break
             master=make_master()
-            approved=[]
+            targets=list(dict.fromkeys(lang for lang in args.languages if lang!='en'))
+            approved=[r for r in rows if passed(r,'en')]
+            missing=[r['id'] for r in rows if not passed(r,'en')]
+            reserve=[]
+            replacements=report['replacements']=[]
+            used={r.get('event_id',r['id']) for r in rows}
+            for pos in range(len(rows),len(ranked)):
+                if len(replacements)>=args.max_replacements or 'Request limit reached' in errors:
+                    break
+                if not missing and (not targets or len(reserve)>=min(2,args.limit)):
+                    break
+                # Leave room for at least one translation and review per target.
+                minimum=3+2*len(targets)*(len(approved)+len(reserve)+1)
+                if requests.maximum-requests.calls < minimum:
+                    report['replacement_stop']='translation_budget'
+                    break
+                row=ranked[pos]
+                event=row.get('event_id',row['id'])
+                if event in used:
+                    continue
+                used.add(event)
+                rank_entry=ranking_audit[pos]
+                rank_entry['selected']=True
+                row['editions']={}
+                row['reserve_only']=not missing
+                attach_sources(row)
+                rows.append(row)
+                update_counts()
+                attempt={'id':row['id'],'for':missing[0] if missing else 'translation_reserve'}
+                replacements.append(attempt)
+                error=process_one(english,row)
+                if error: errors.append(error)
+                attempt['approved']=passed(row,'en')
+                if attempt['approved']:
+                    if missing:
+                        missing.pop(0)
+                        approved.append(row)
+                    else:
+                        reserve.append(row)
+                checkpoint()
             for row in rows:
-                if row['editions'].get('en',{}).get('review',{}).get('passed'):
-                    approved.append(row)
-                else:
-                    for lang in set(args.languages)-{'en'}:
+                if not passed(row,'en'):
+                    for lang in targets:
                         master.mark(row,'translation','blocked',lang,'English checks')
             report['english_master']=[r['id'] for r in approved]
-            if set(args.languages)-{'en'} and 'Request limit reached' not in errors:
-                for row in approved:
-                    error=process_one(lambda r: master.translate_reviewed(r,args.languages),row)
+            report['translation_reserve']=[r['id'] for r in reserve]
+            # The full master and reserves are frozen before any translation calls.
+            checkpoint()
+            if targets and 'Request limit reached' not in errors:
+                gaps={lang:[] for lang in targets}
+                for row in approved+reserve:
+                    pending=[lang for lang in targets if not row.get('reserve_only') or gaps[lang]]
+                    if not pending: break
+                    error=process_one(lambda r: master.translate_reviewed(r,pending),row)
                     if error: errors.append(error)
+                    for lang in pending:
+                        if row.get('reserve_only'):
+                            if passed(row,lang):
+                                row.setdefault('replaces',{})[lang]=gaps[lang].pop(0)
+                        elif not passed(row,lang):
+                            gaps[lang].append(row['id'])
                     checkpoint()
                     if error=='Request limit reached': break
+
         report['requests'] = dict(sent=requests.calls, reused=requests.hits, limit=requests.maximum)
         (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
         if args.spend:
             import fitz
             report['pages']={}
-            report['included'] = {lang:sum(bool(r['editions'].get(lang,{}).get('review',{}).get('passed'))
-                                           for r in rows) for lang in args.languages}
+            report['included'] = {lang:sum(printable(r,lang) for r in rows) for lang in args.languages}
             for lang in dict.fromkeys(args.languages):
                 if render(rows,lang,folder,require_review=True):
                     with fitz.open(folder/(lang+'.pdf')) as doc: report['pages'][lang]=len(doc)

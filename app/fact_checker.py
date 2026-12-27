@@ -40,6 +40,13 @@ def check(row, record, candidates, ask, model):
     for claim in verdict['claims']:
         if claim['status']=='supported' and primary_ids.isdisjoint(claim['evidence']):
             claim.update(status='insufficient',reason='Missing primary source citation. '+claim['reason'])
-    return {'claims':verdict['claims'],'evidence':evidence,'usage':usage,
+    # Coverage is a diagnostic, never a threshold for bypassing review.
+    supported=[c for c in verdict['claims'] if c['status']=='supported']
+    cited={pid for c in supported for pid in c['evidence']}
+    score={'supported':len(supported),'total':len(claims),
+           'coverage_percent':round(100*len(supported)/len(claims),1),
+           'cited_publishers':sorted({e['publisher'] for e in evidence if e['id'] in cited}),
+           'official_cited':any(e['official'] and e['id'] in cited for e in evidence)}
+    return {'evidence_score':score,'claims':verdict['claims'],'evidence':evidence,'usage':usage,
             'all_supported':all(c['status']=='supported' for c in verdict['claims']),
             'independent_verification':'not_established','status':'pending_human_review'}

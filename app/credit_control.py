@@ -32,7 +32,10 @@ class Requests:
             value = json.loads(raw)
             inputs = json.loads(payload['messages'][0]['content'])
             if isinstance(inputs, dict):
-                if 'claims' in inputs and 'evidence' in inputs and 'target_language' not in inputs:
+                if inputs.get('correction') is True:
+                    from correction_agent import validate_revision
+                    valid = bool(validate_revision(value,inputs))
+                elif 'claims' in inputs and 'evidence' in inputs and 'target_language' not in inputs:
                     from fact_checker import validate_fact_result
                     valid = bool(validate_fact_result(value,len(inputs['claims']),{e['id'] for e in inputs['evidence']}))
                 else:

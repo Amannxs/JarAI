@@ -4,12 +4,13 @@ from datetime import datetime, timezone
 
 
 class MasterOrchestrator:
-    def __init__(self, generate, review, translate, max_workers=3, fact_check=None):
+    def __init__(self, generate, review, translate, max_workers=3, fact_check=None, correct=None):
         self.generate = generate
         self.review = review
         self.translate = translate
         self.max_workers = max_workers
         self.fact_check = fact_check
+        self.correct = correct
 
     @staticmethod
     def mark(row, stage, status, language=None, detail=None):
@@ -19,6 +20,45 @@ class MasterOrchestrator:
         if detail is not None: entry['detail'] = detail
         row.setdefault('stage_history', []).append(entry)
 
+    def checked(self, row, lang, record, english=None):
+        for attempt in range(3):
+            row['editions'][lang] = record
+            issues = []
+            if lang == 'en' and self.fact_check:
+                self.mark(row,'fact_check','started',lang)
+                fact = record['fact_check'] = self.fact_check(row,record)
+                self.mark(row,'fact_check','source_supported' if fact['all_supported'] else 'needs_review',lang)
+                if not fact['all_supported']:
+                    failed = [c for c in fact.get('claims',[]) if c['status']!='supported']
+                    if not failed or any(c['status']=='contradicted' for c in failed):
+                        record['decision']='hold'
+                        return record
+                    issues = [{'index':c['index'],'reason':c['reason']} for c in failed]
+            if not issues:
+                self.mark(row,'review','started',lang)
+                verdict = record['review'] = self.review(row,lang,record,english or record)
+                self.mark(row,'review','passed' if verdict['passed'] else 'needs_review',lang)
+                if verdict['passed']:
+                    record['decision']='approve'
+                    return record
+                issues = verdict.get('issues',[])
+            record['decision']='hold'
+            if not self.correct or not issues or attempt==2:
+                return record
+            self.mark(row,'correction','started',lang,attempt+1)
+            try:
+                revised = self.correct(row,record,lang,english,issues,attempt+1)
+            except Exception as exc:
+                self.mark(row,'correction','failed',lang,type(exc).__name__)
+                raise
+            if revised['draft']==record['draft']:
+                self.mark(row,'correction','unchanged',lang)
+                return record
+            record['decision']='rewrite'
+            row.setdefault('revisions',{}).setdefault(lang,[]).append(record)
+            record = revised
+            self.mark(row,'correction','recheck',lang,attempt+1)
+
     def process(self, row, languages):
         # A partial result remains in row if any provider fails or the budget ends.
         row.setdefault('editions', {})
@@ -27,18 +67,8 @@ class MasterOrchestrator:
             english = self.generate(row)
             row['editions']['en'] = english
             self.mark(row, 'english_draft', 'complete', 'en')
-            if self.fact_check:
-                self.mark(row, 'fact_check', 'started', 'en')
-                english['fact_check'] = self.fact_check(row, english)
-                self.mark(row, 'fact_check', 'source_supported' if english['fact_check']['all_supported'] else 'needs_review', 'en')
-                if not english['fact_check']['all_supported']:
-                    for lang in dict.fromkeys(languages):
-                        if lang != 'en': self.mark(row, 'translation', 'blocked', lang, 'Fact check')
-                    return
-            self.mark(row, 'review', 'started', 'en')
-            english['review'] = self.review(row, 'en', english, english)
-            passed = english['review']['passed']
-            self.mark(row, 'review', 'passed' if passed else 'needs_review', 'en')
+            english = self.checked(row,'en',english)
+            passed = english['decision']=='approve'
         except Exception as exc:
             self.mark(row, 'english_draft_or_review', 'failed', 'en', type(exc).__name__)
             raise
@@ -57,8 +87,7 @@ class MasterOrchestrator:
 
         def run(lang):
             record = self.translate(english, lang)
-            record['review'] = self.review(row, lang, record, english)
-            return record
+            return self.checked(row,lang,record,english)
 
         with ThreadPoolExecutor(max_workers=self.max_workers) as pool:
             tasks = {}
@@ -73,7 +102,7 @@ class MasterOrchestrator:
                     record = task.result()
                     row['editions'][lang] = record
                     self.mark(row, 'translation_and_review',
-                              'passed' if record['review']['passed'] else 'needs_review', lang)
+                              'complete' if record['review']['passed'] else 'needs_review', lang)
                 except Exception as exc:
                     self.mark(row, 'translation_and_review', 'failed', lang, type(exc).__name__)
                     errors.append(exc)
