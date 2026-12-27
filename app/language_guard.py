@@ -83,5 +83,7 @@ def ensure_language(record, lang, request, force=False):
             continue
         result = dict(headline=updated[0],sentences=updated[1:])
         if matches(result,lang):
-            return dict(record,draft=result,status='pending',translation_usage=costs)
+            updated_record = dict(record,draft=result,status='pending',translation_usage=costs)
+            updated_record.pop('review',None)
+            return updated_record
     raise ValueError('Translation failed language checks')

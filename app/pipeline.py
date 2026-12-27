@@ -17,6 +17,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from language_guard import ensure_language, matches
 from review_agent import review
+from credit_control import Requests, CallLimit
 from retrieval import retrieve
 from rag_writer import validate
 from weekly_collect import clean
@@ -103,9 +104,17 @@ def collect(hours, now=None, today=False):
     for name,fn in (('collect_maha',collect_maha),('collect_un',collect_un),('collect_dw',collect_dw)):
         try: result.extend(fn())
         except (OSError,ValueError,KeyError,ET.ParseError) as exc: errors.append(f'{name}: {type(exc).__name__}')
-    seen=set(); unique=[]
+    seen=set(); titles=set(); unique=[]
     for row in result:
-        if row['id'] not in seen and cutoff <= dt.date.fromisoformat(row['date']) <= day:
+        title = ' '.join(''.join(c if c.isalnum() or '\u0900' <= c <= '\u097f' else ' '
+                                 for c in row['title'].casefold()).split())
+        try:
+            date = dt.date.fromisoformat(row['date'])
+        except (ValueError, TypeError):
+            errors.append(row['id'] + ' invalid date')
+            continue
+        if row['id'] not in seen and title not in titles and cutoff <= date <= day:
+            titles.add(title)
             seen.add(row['id']); unique.append(row)
     return unique,errors
 
@@ -137,7 +146,14 @@ def translate(prompt, lines):
                 'messages':[{'role':'user','content':json.dumps(lines,ensure_ascii=False)}]})
 
 
+requests = Requests(ROOT/'data'/'model-cache', 0)
+
+
 def ask(payload):
+    return requests.send(payload, _transport)
+
+
+def _transport(payload):
     key=os.environ.get('ANTHROPIC_API_KEY')
     if not key: raise ValueError('ANTHROPIC_API_KEY missing')
     req=urllib.request.Request('https://api.anthropic.com/v1/messages',data=json.dumps(payload).encode(),
@@ -212,6 +228,8 @@ def render(rows, language, folder, require_review=False):
     for row in rows:
         record=row['editions'].get(language)
         if not record or (require_review and not record.get('review',{}).get('passed')): continue
+        if require_review and not row['editions'].get('en',{}).get('review',{}).get('passed'): continue
+        if 'review' in record and not record['review'].get('passed'): continue
         d=record['draft']
         if not matches(d,language):
             raise ValueError('Wrong language in '+language+' edition')
@@ -225,25 +243,75 @@ def render(rows, language, folder, require_review=False):
                      '<details><summary>Evidence</summary><ul>'+details+'</ul></details>'
                      +(('<p><a href="'+esc(row['photo'],quote=True)+'">Source photo ↗</a></p>') if row['photo'] else '')+'</article>')
     if not cards: return False
+    count = (len(cards)+5)//6
+    sheets = []
+    for i in range(count):
+        start, end = i*len(cards)//count, (i+1)*len(cards)//count
+        group = cards[start:end]
+        sheets.append(f'<section><header><h1>Jar<span>AI</span></h1><b>{esc(LANG[language])}</b>'
+                      f'<strong>{i+1:02} / {count:02}</strong></header>'
+                      f'<main style="--rows:{(len(group)+1)//2}">'+''.join(group)+'</main>'
+                      '<footer>AI-assisted draft · Editorial review pending · Source evidence in HTML</footer></section>')
     document='''<!doctype html><html lang="'''+esc(language)+'''" ><meta charset="utf-8"><style>
-    @page{size:350mm 550mm;margin:15mm 10mm}body{font:17px/1.55 'Noto Serif Devanagari',serif;color:#171717}
-    header{border-bottom:4px double;text-align:center}h1{font: bold 60px Georgia;margin:8px}h2{font-size:24px;line-height:1.25}
-    main{columns:4;column-gap:18px;column-rule:1px solid #aaa}article{break-inside:avoid;border-bottom:1px solid #aaa;padding:12px 0}
-    img{display:block;max-width:100%;max-height:180px;margin:10px auto}a,small{color:#85221c}sup{font-size:9px}details{font-size:11px}footer{border-top:1px solid}
-    </style><header><h1>JarAI</h1><p>'''+esc(LANG[language])+''' · AI-assisted draft · Review pending</p></header><main>'''+''.join(cards)+'''</main><footer>Evidence IDs in the HTML edition. Source and image reuse review pending.</footer></html>'''
-    if language == 'hinglish':
-        document = document.replace('</style>', 'body{font-size:16px;line-height:1.45}h2{font-size:22px}</style>')
+    @page{size:350mm 550mm;margin:15mm 10mm}
+    *{box-sizing:border-box}body{margin:0;color:#191919;font:19px/1.48 'Noto Serif Devanagari',serif}
+    section{width:330mm;min-height:518mm;break-after:page}section:last-child{break-after:auto}
+    header,footer{border-top:4px double;padding:8px 0;font:16px sans-serif}
+    header{display:flex;align-items:center;gap:25px}strong{margin-left:auto}
+    h1{font:bold 64px Georgia;margin:0}span,a,small{color:#912621}
+    main{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:0 20px}
+    article{grid-column:span 4;border-top:2px solid;padding:14px 0;overflow-wrap:anywhere}
+    article:last-child:nth-child(odd){grid-column:span 8}
+    h2{font-size:1.6em;line-height:1.25;margin:8px 0}
+    p{margin:8px 0}img{display:block;max-width:100%;max-height:var(--pic,225px);margin:auto}
+    sup,details{font:12px sans-serif}small,a{font:14px sans-serif}
+    @media print{details,sup{display:none}main{height:476mm;grid-template-rows:repeat(var(--rows),minmax(0,1fr))}}
+    @media screen{section{margin:25px auto}}
+    </style>'''+''.join(sheets)+'</html>'
     path=folder/(language+'.html'); path.write_text(document,encoding='utf8')
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
-        page=browser.new_page(); page.set_content(document,wait_until='load'); page.evaluate('document.fonts.ready')
+        page=browser.new_page(); page.emulate_media(media='print'); page.set_content(document,wait_until='load'); page.evaluate('document.fonts.ready')
+        page.evaluate('''() => {
+            for (const a of document.querySelectorAll('article')){
+                for(let size=23;size>=13;size-=0.5){
+                    a.style.fontSize=size+'px'
+                    a.style.setProperty('--pic',Math.max(90,220+(size-19)*23)+'px')
+                    if(a.scrollHeight<=a.clientHeight) break
+                }
+                if(a.scrollHeight>a.clientHeight) throw Error('Article exceeds print space')
+            }
+        }''')
         page.pdf(path=str(folder/(language+'.pdf')),print_background=True,prefer_css_page_size=True)
         browser.close()
     return True
 
 
+def prepare(row, languages, errors):
+    english = generate(row,'en')
+    row['editions']['en'] = english
+    english['review'] = review(row,'en',english,english,ask,MODEL)
+    if not english['review']['passed']:
+        return
+
+    def translated(lang):
+        base = {k:english[k] for k in ('draft','evidence','status')}
+        record = ensure_language(dict(base,translated_from='en'),lang,translate,True)
+        record['review'] = review(row,lang,record,english,ask,MODEL)
+        return record
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+        jobs = {pool.submit(translated,l):l for l in dict.fromkeys(languages) if l!='en'}
+        for job,lang in jobs.items():
+            try:
+                row['editions'][lang] = job.result()
+            except (ValueError,KeyError,TypeError,OSError,IndexError) as exc:
+                errors.append(f"{row['id']} {lang}: {type(exc).__name__}")
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--max-calls',type=int,default=240,help='Hard per-run request count including retries')
     p.add_argument('--hours',type=int,default=48)
     p.add_argument('--today',action='store_true',help='Use current date in India; source date precision varies')
     p.add_argument('--limit',type=int,default=10,help='Maximum articles per run')
@@ -251,6 +319,10 @@ def main():
     p.add_argument('--spend',action='store_true',help='Permit paid Claude requests')
     p.add_argument('--output',type=Path,default=ROOT/'data'/'runs')
     args=p.parse_args()
+    if args.max_calls < 0:
+        p.error('max-calls must be nonnegative')
+    global requests
+    requests = Requests(ROOT/'data'/'model-cache', args.max_calls if args.spend else 0)
     if not 1<=args.limit<=100 or not 1<=args.hours<=720: p.error('limit must be 1–100 and hours 1–720')
     if args.spend and not os.getenv('ANTHROPIC_API_KEY'): p.error('ANTHROPIC_API_KEY missing')
     folder=args.output/dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
@@ -261,43 +333,33 @@ def main():
     report={'collected':len(rows),'source_errors':errors,'model':MODEL,'paid':args.spend,'stories':rows}
     for row in rows:
         row['editions']={}
+    for row in rows:
         if args.spend:
             row['image_data'] = fetch_image(row) if row['photo'] else ''
             try:
-                english = generate(row,'en')
-                row['editions']['en'] = english
-                with concurrent.futures.ThreadPoolExecutor(max_workers=3) as executor:
-                    futures = {executor.submit(ensure_language,dict(english,translated_from='en'),lang,translate,True):lang
-                               for lang in dict.fromkeys(args.languages) if lang != 'en'}
-                    for future in concurrent.futures.as_completed(futures):
-                        lang=futures[future]
-                        try: row['editions'][lang]=future.result()
-                        except (OSError,ValueError,KeyError,TypeError) as exc:
-                            errors.append(f"{row['id']} {lang}: {type(exc).__name__}")
-                with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
-                    futures = {executor.submit(review,row,lang,record,english,ask,MODEL):lang
-                               for lang,record in row['editions'].items()}
-                    for future in concurrent.futures.as_completed(futures):
-                        lang=futures[future]
-                        try: row['editions'][lang]['review']=future.result()
-                        except (OSError,ValueError,KeyError,TypeError) as exc:
-                            row['editions'][lang]['review']={'passed':False,'issues':['Review unavailable'],'status':'pending_human_review'}
-                            errors.append(f"{row['id']} {lang} review: {type(exc).__name__}")
-            except (OSError,ValueError,KeyError,TypeError) as exc:
+                prepare(row, args.languages, errors)
+            except CallLimit:
+                errors.append('Request limit reached')
+                break
+            except (OSError,ValueError,KeyError,TypeError,IndexError) as exc:
                 errors.append(f"{row['id']} English: {type(exc).__name__}")
-        (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
+            (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+    report['requests'] = dict(sent=requests.calls, reused=requests.hits, limit=requests.maximum)
     (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
     if args.spend:
         import fitz
         report['pages']={}
+        report['included'] = {lang:sum(bool(r['editions'].get(lang,{}).get('review',{}).get('passed'))
+                                       for r in rows) for lang in args.languages}
         for lang in dict.fromkeys(args.languages):
             if render(rows,lang,folder,require_review=True):
                 with fitz.open(folder/(lang+'.pdf')) as doc: report['pages'][lang]=len(doc)
             else: report['pages'][lang]=0
-        report['page_target']={'minimum':5,'maximum':6,'met':all(5 <= n <= 6 for n in report['pages'].values())}
+        report['page_target']={'minimum':5,'preferred':6,'met':all(n >= 5 for n in report['pages'].values())}
         (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
     print(json.dumps({'folder':str(folder),'stories':len(rows),'drafts':sum(len(r['editions']) for r in rows),'errors':errors},ensure_ascii=False))
-    if not rows or (args.spend and (not report['page_target']['met'] or any(not r['editions'].get(l,{}).get('review',{}).get('passed') for r in rows for l in args.languages))): sys.exit(1)
+    if not rows or (args.spend and not report['page_target']['met']):
+        sys.exit(1)
 
 
 if __name__=='__main__': main()

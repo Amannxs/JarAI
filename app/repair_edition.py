@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from language_guard import ensure_language, matches
-from pipeline import render, translate
+from pipeline import render, translate, requests
 from rag_writer import validate
 
 
@@ -48,4 +48,5 @@ if __name__ == '__main__':
     parser.add_argument('folder',type=Path)
     parser.add_argument('--spend',action='store_true',required=True)
     args = parser.parse_args()
+    requests.maximum = 64
     repair(args.folder,['en','hi','hinglish','mr'])

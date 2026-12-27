@@ -7,17 +7,23 @@ Check every headline and sentence for the requested language and natural grammar
 
 def review(row, lang, record, english, ask, model):
     payload={'model':model,'max_tokens':1400,'temperature':0,'system':RULES,
-             'messages':[{'role':'user','content':json.dumps({'target_language':lang,'source_url':row['source'],
+             'messages':[{'role':'user','content':json.dumps({'target_language':{'en':'English','mr':'Marathi','hi':'Hindi','hinglish':'Hinglish'}[lang],'source_url':row['source'],
                 'date':row['date'],'evidence':record['evidence'],'english':english['draft'],
                 'target':record['draft']},ensure_ascii=False)}]}
     for attempt in range(2):
         try:
-            raw,usage=ask(payload)
-            verdict=json.loads(raw)
-            break
+            raw, usage = ask(payload)
+            verdict = json.loads(raw)
+            if valid_verdict(verdict):
+                return dict(verdict, usage=usage, status='pending_human_review')
         except (ValueError, KeyError):
-            if attempt: raise
-    
-    if not isinstance(verdict,dict) or set(verdict)!={'passed','issues'} or type(verdict['passed']) is not bool or not isinstance(verdict['issues'],list) or any(not isinstance(x,str) for x in verdict['issues']) or (verdict['passed'] and verdict['issues']) or (not verdict['passed'] and not verdict['issues']):
-        raise ValueError('Invalid reviewer result')
-    return {'passed':verdict['passed'],'issues':verdict['issues'],'usage':usage,'status':'pending_human_review'}
+            pass
+        payload['system'] = RULES + ' Respond with a valid JSON verdict only, without markdown.'
+    raise ValueError('Invalid reviewer result')
+
+
+def valid_verdict(value):
+    return (isinstance(value, dict) and set(value) == {'passed', 'issues'}
+            and type(value['passed']) is bool and isinstance(value['issues'], list)
+            and all(isinstance(x, str) and x.strip() for x in value['issues'])
+            and value['passed'] != bool(value['issues']))
