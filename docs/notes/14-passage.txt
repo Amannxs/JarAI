@@ -1,0 +1,36 @@
+JarAI | Stage 3 | Marathi passage generation
+
+Kya banaya?
+Team ki chhe fact notes se Claude Haiku ne headline aur paanch Marathi
+sentences likhe. Har sentence se uski supporting note khulti hai.
+Photo ke saath local preview data/passage-preview.html mein hai.
+
+Kaise chalayein?
+python3 app/passage.py --spend
+Isse ek paid API call hoti hai. Existing result par dobara call nahi hoti.
+python3 app/passage_preview.py
+
+Test
+Missing aur galat note IDs block hue. Ek request mein 474 input aur
+546 output tokens lage. Estimate $0.003204 aur time 4.33 seconds.
+Pehli headline mein Marathi grammar improve karni hai. Editor review
+abhi pending hai. Note ID meaning ki verification nahi karta.
+
+Limitations
+Notes team ne PIB page se apne words mein banayi hain. Exact source
+passages alag review karne hain. Fixed ek story ka prototype hai.
+Automatic retrieval, editor approval aur publishing connected nahi hain.
+Photo ka public reuse right abhi check karna hai.
+
+Viva
+1. Notes ka use kyun? Har sentence ko information se jod sakte hain.
+2. Kya note ID se fact verify hota hai? Nahi, meaning bhi check karna hai.
+3. Kharcha kaise mila? Input aur output token count ko model rates se guna kiya.
+
+Khud karo
+Headline ka grammar sudharo aur source ke saath har sentence compare karo.
+
+Project summary so far
+Ek local headline, paanch sentences aur image bani. GitHub par code hai.
+Source checking, editorial approval, multi-story generation aur other
+languages par kaam baaki hai.
