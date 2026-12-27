@@ -1,0 +1,24 @@
+27 December 2026 | Haiku 5.5 live test
+
+Pehli run mein 36 stories mein se sirf 1 English review pass hui.
+11 drafts ka JSON parse nahi hua. Isliye editorial response ke liye
+API par JSON schema lagaya aur reviewer se specific galti batane ko kaha.
+
+Retry mein 612 records se 280 items filter ke baad bache. 30 select hue.
+30 English drafts bane. 19 ka source check pass hua, 10 ka English review
+pass hua. Ek fact-check result validate nahi hua. Translation English master
+list complete hone ke baad hi start hui. Teeno languages mein 10 drafts bane.
+
+PDF mein sirf review pass wali news gayi.
+English 10 news, 5 photos, 2 pages
+Hindi 4 news, 1 photo, 1 page
+Marathi 5 news, 2 photos, 1 page
+Hinglish 2 news, 2 photos, 1 page
+
+Pehli run 80, test calls 4 aur retry 139 mila kar 223 requests hui.
+Final billing Anthropic Console mein check karni hogi.
+5-6 pages ka target poora nahi hua. Short feeds aur reviewer ke flags
+par kaam karna hoga. Human aur reuse rights review abhi pending hai.
+Final layout ko bina extra API calls ke dobara print kiya, jisse pehle
+page par available photo aaye. Purani 28 Haiku 4.5 stories se alag
+6-page layout demo bhi banaya. Us demo ko live result mein nahi gina.

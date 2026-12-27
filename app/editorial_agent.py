@@ -21,8 +21,16 @@ def build_request(row, passages, model):
         ids.add(p['id'])
         entries.append({'id':p['id'],'text':p['passage'],'source':p['url'],
                         'publisher':p.get('publisher',''),'date':p.get('date','')})
-    return {'model':model,'max_tokens':1200,'temperature':0,'system':EDITORIAL_RULES,
+    payload = {'model':model,'max_tokens':1200,'temperature':0,'system':EDITORIAL_RULES,
             'messages':[{'role':'user','content':json.dumps(entries,ensure_ascii=False)}]}
+
+    if model == 'claude-haiku-5-5':
+        payload['output_config'] = draft_format()
+        payload['system'] += (' Write a compact news brief. Translate the strongest explicit statement closely, '
+                              'using only one or two sentences for short feeds. Prefer body passages over titles. '
+                              'Do not infer event dates from metadata or details from URLs. Avoid redundant '
+                              'descriptions of the report or publisher. Keep claims as narrow as the evidence. OUTPUT ALL TEXT IN ENGLISH ONLY, even for Marathi and Hindi sources.')
+    return payload
 
 
 def draft(row, passages, model, ask):
@@ -36,3 +44,11 @@ def paragraphs(sentences, per_paragraph=3):
     """Group claims in order without modifying their text or evidence."""
     if per_paragraph<1: raise ValueError('Invalid paragraph size')
     return [sentences[i:i+per_paragraph] for i in range(0,len(sentences),per_paragraph)]
+
+
+def draft_format():
+    claim = {'type':'object','additionalProperties':False,'required':['text','evidence'],
+             'properties':{'text':{'type':'string'},'evidence':{'type':'array','items':{'type':'string'}}}}
+    return {'format':{'type':'json_schema','schema':{
+        'type':'object','additionalProperties':False,'required':['headline','sentences'],
+        'properties':{'headline':claim,'sentences':{'type':'array','items':claim}}}}}

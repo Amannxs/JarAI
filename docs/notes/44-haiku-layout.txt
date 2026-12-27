@@ -1,0 +1,14 @@
+JarAI daily edition mein ab Claude Haiku 5.5 use hota hai.
+Pehle saari selected news ki English draft, RAG source check aur review
+hoti hai. Jo stories pass hoti hain unki ek master list banti hai.
+Phir isi list se Hindi, Marathi aur Hinglish banti hain. Har translation
+ka alag review hai. Isliye chaaron PDF mein story count alag ho sakta hai.
+
+Print ka size 35 x 55 cm hai. Chhe columns mein har khabar aur photo
+ki height naap kar agle article ke liye jagah dekhi jaati hai. Jo article
+fit nahi hota usse agle page par bhej sakte hain. Chhoti editions mein
+sections combine hote hain. Sports ko aakhir mein priority hai.
+Category automatic guess hai. Editor ko placement check karna hoga.
+Sources chhote hon to article chhota rahega. Bina material ke editorial,
+score ya reader letter nahi banega. Har language ki layout JSON file mein
+actual page aur news IDs milti hain. Purani ranking sirf suggestion thi.

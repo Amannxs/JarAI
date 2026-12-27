@@ -23,7 +23,7 @@ from fact_checker import check as check_facts
 from translation_agent import translate_edition
 from preprocess import process
 import private_feeds
-from ranking import rank
+from ranking import rank, matching
 from review_agent import review
 from credit_control import Requests, CallLimit
 from evidence_index import build as build_evidence_index, save as save_evidence_index, search as search_evidence_index
@@ -31,7 +31,7 @@ from rag_writer import validate
 from weekly_collect import clean
 
 ROOT = Path(__file__).resolve().parents[1]
-MODEL = 'claude-haiku-4-5-20251001'
+MODEL = 'claude-haiku-5-5'
 WP = 'https://www.mahasamvad.in/wp-json/wp/v2/posts?per_page=100'
 UN = 'https://news.un.org/feed/subscribe/en/news/all/rss.xml'
 DW = 'https://rss.dw.com/rdf/rss-en-world'
@@ -140,6 +140,9 @@ requests = Requests(ROOT/'data'/'model-cache', 0)
 
 
 def ask(payload):
+    if payload['model'] == 'claude-haiku-5-5':
+        payload = {k:v for k,v in payload.items() if k not in ('temperature','top_p','top_k')}
+        payload['thinking'] = {'type':'disabled'}
     return requests.send(payload, _transport)
 
 
@@ -152,7 +155,8 @@ def _transport(payload):
         def redirect_request(self,*args): return None
     with urllib.request.build_opener(NoRedirect).open(req,timeout=90) as f: result=json.load(f)
     if result.get('stop_reason') != 'end_turn': raise ValueError('Incomplete model response')
-    raw=result['content'][0]['text'].strip()
+    raw=''.join(block['text'] for block in result['content'] if block.get('type')=='text').strip()
+    if not raw: raise ValueError('Missing response text')
     raw=re.sub(r'^```(?:json)?\s*|\s*```$', '', raw, flags=re.I)
     return raw, result['usage']
 
@@ -161,14 +165,15 @@ def _transport(payload):
 def category(row):
     text = row['title'].casefold()
     categories = {
+        'Technology': ('technology','tech','ai','software','तंत्रज्ञान','तकनीक'),
         'Health': ('health','hospital','आरोग्य','रुग्णालय','स्वास्थ्य'),
         'Education': ('education','school','student','शिक्षण','विद्यार्थी','विद्यालय'),
         'Environment': ('climate','environment','drought','पर्यावरण','दुष्काळ','जलसंधारण'),
         'Economy': ('economy','trade','industry','कृषी','शेतकरी','उद्योग','व्यापार'),
-        'Sports': ('sport','swimming','खेळ','क्रीडा','स्पर्धा'),
+        'Sports': ('sport','sports','cricket','football','swimming','खेळ','क्रीडा','क्रिकेट','फुटबॉल'),
     }
     for name, words in categories.items():
-        if any(word in text for word in words): return name
+        if any(matching(text,word) for word in words): return name
     hints={'sports':'Sports','business':'Economy','entertainment':'Entertainment','lifestyle':'Lifestyle'}
     return hints.get(row.get('feed_category'),'World' if row['region']=='International' else 'General')
 
@@ -198,7 +203,6 @@ def fetch_image(row):
 
 
 def render(rows, language, folder, require_review=False):
-    from playwright.sync_api import sync_playwright
     esc=html.escape
     cards=[]
     included=[]
@@ -217,52 +221,13 @@ def render(rows, language, folder, require_review=False):
         image = '<img src="'+photo+'" alt="Source image"><small>Image via '+esc(row['publisher'])+' · rights unverified</small>' if photo else ''
         included.append(row)
         cards.append('<article><small>'+esc(row['category'])+' · '+esc(row['region'])+' · '+esc(row['publisher'])+' · '+esc(row['date'])+'</small>'
-                     '<h2>'+esc(d['headline']['text'])+'</h2><sup>['+esc(', '.join(d['headline']['evidence']))+']</sup>'+image+claims+'<a href="'+esc(row['source'],quote=True)+'">Source ↗</a>'
+                     '<h2>'+esc(d['headline']['text'])+'</h2><sup>['+esc(', '.join(d['headline']['evidence']))+']</sup>'+image+'<div class="copy">'+claims+'</div><a href="'+esc(row['source'],quote=True)+'">Source ↗</a>'
                      '<details><summary>Evidence</summary><ul>'+details+'</ul></details>'
                      +(('<p><a href="'+esc(row['photo'],quote=True)+'">Source photo ↗</a></p>') if row['photo'] else '')+'</article>')
     if not cards: return False
-    count = (len(cards)+5)//6
-    sheets = []
-    for i in range(count):
-        start, end = i*len(cards)//count, (i+1)*len(cards)//count
-        group = cards[start:end]
-        sheets.append(f'<section><header><h1>Jar<span>AI</span></h1><b>{esc(LANG[language])} · PRIVATE STUDENT DEMO</b>'
-                      f'<strong>{i+1:02} / {count:02}</strong></header>'
-                      f'<main style="--rows:{(len(group)+1)//2}">'+''.join(group)+'</main>'
-                      '<footer>AI-assisted draft · Editorial review pending · Source evidence in HTML</footer></section>')
-    document='''<!doctype html><html lang="'''+esc(language)+'''" ><meta charset="utf-8"><style>
-    @page{size:350mm 550mm;margin:15mm 10mm}
-    *{box-sizing:border-box}body{margin:0;color:#191919;font:19px/1.48 'Noto Serif Devanagari',serif}
-    section{width:330mm;min-height:518mm;break-after:page}section:last-child{break-after:auto}
-    header,footer{border-top:4px double;padding:8px 0;font:16px sans-serif}
-    header{display:flex;align-items:center;gap:25px}strong{margin-left:auto}
-    h1{font:bold 64px Georgia;margin:0}span,a,small{color:#912621}
-    main{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:0 20px}
-    article{grid-column:span 4;border-top:2px solid;padding:14px 0;overflow-wrap:anywhere}
-    article:last-child:nth-child(odd){grid-column:span 8}
-    h2{font-size:1.6em;line-height:1.25;margin:8px 0}
-    p{margin:8px 0}img{display:block;max-width:100%;max-height:var(--pic,225px);margin:auto}
-    sup,details{font:12px sans-serif}small,a{font:14px sans-serif}
-    @media print{details,sup{display:none}main{height:476mm;grid-template-rows:repeat(var(--rows),minmax(0,1fr))}}
-    @media screen{section{margin:25px auto}}
-    </style>'''+''.join(sheets)+'</html>'
-    path=folder/(language+'.html'); path.write_text(document,encoding='utf8')
-    with sync_playwright() as p:
-        browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
-        page=browser.new_page(); page.emulate_media(media='print'); page.set_content(document,wait_until='load'); page.evaluate('document.fonts.ready')
-        page.evaluate('''() => {
-            for (const a of document.querySelectorAll('article')){
-                for(let size=23;size>=13;size-=0.5){
-                    a.style.fontSize=size+'px'
-                    a.style.setProperty('--pic',Math.max(90,220+(size-19)*23)+'px')
-                    if(a.scrollHeight<=a.clientHeight) break
-                }
-                if(a.scrollHeight>a.clientHeight) throw Error('Article exceeds print space')
-            }
-        }''')
-        pdfpath=folder/(language+'.pdf')
-        page.pdf(path=str(pdfpath),print_background=True,prefer_css_page_size=True)
-        browser.close()
+    from newspaper_layout import print_edition
+    pdfpath=folder/(language+'.pdf')
+    count=print_edition(cards,included,LANG[language],language,folder)
     import fitz
     with fitz.open(pdfpath) as pdf:
         if len(pdf)!=count:
@@ -288,14 +253,17 @@ def find_candidates(row, index):
     return candidates
 
 
-def prepare(row, languages, errors):
-    master = MasterOrchestrator(
+def make_master():
+    return MasterOrchestrator(
         generate=lambda story: generate(story, 'en'),
         review=lambda story, lang, record, english: review(story, lang, record, english, ask, MODEL),
         translate=lambda english, lang: translate_edition(english,lang,translate),
         fact_check=lambda story, english: check_facts(story,english,
             find_candidates(story,story.get('_all_evidence_index',{'stories':{}})),ask,MODEL))
-    master.process(row, languages)
+
+
+def prepare(row, languages, errors):
+    make_master().process(row, languages)
 
 
 def main():
@@ -330,25 +298,51 @@ def main():
         report.update({'ranking':ranking_audit,'evidence_index':{'file':'evidence-index.json','sha256':index_hash,'version':evidence_index['version']},'collected':len(rows),'preprocessing':audit,'source_errors':errors,'model':MODEL,'paid':args.spend,'stories':rows})
         for row in rows:
             row['editions']={}
-        for row in rows:
-            if args.spend:
+        if args.spend:
+            def english(row):
                 row['image_data'] = fetch_image(row) if row['photo'] else ''
                 try:
                     row['_evidence_index']={'version':evidence_index['version'],'stories':{row['id']:evidence_index['stories'][row['id']]}}
                     row['_all_evidence_index']=evidence_index
                     row['_related_ids']=list(dict.fromkeys(row.get('possible_related',[]) + [r['id'] for r in ranked if row['id'] in r.get('possible_related',[])]))
-                    try:
-                        prepare(row, args.languages, errors)
-                    finally:
-                        row.pop('_evidence_index',None)
-                        row.pop('_all_evidence_index',None)
-                        row.pop('_related_ids',None)
+                    prepare(row, ['en'], errors)
+                finally:
+                    for key in ('_evidence_index','_all_evidence_index','_related_ids'):
+                        row.pop(key,None)
+
+            def process_one(fn, row):
+                try:
+                    fn(row)
                 except CallLimit:
-                    errors.append('Request limit reached')
-                    break
+                    return 'Request limit reached'
                 except (OSError,ValueError,KeyError,TypeError,IndexError) as exc:
-                    errors.append(f"{row['id']} processing: {type(exc).__name__}")
+                    return f"{row['id']} processing: {type(exc).__name__}"
+
+            def checkpoint():
+                report['requests']=dict(sent=requests.calls, reused=requests.hits, limit=requests.maximum)
                 (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+
+            with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+                for start in range(0,len(rows),3):
+                    results=list(pool.map(lambda r: process_one(english,r),rows[start:start+3]))
+                    errors.extend(e for e in results if e)
+                    checkpoint()
+                    if 'Request limit reached' in results: break
+            master=make_master()
+            approved=[]
+            for row in rows:
+                if row['editions'].get('en',{}).get('review',{}).get('passed'):
+                    approved.append(row)
+                else:
+                    for lang in set(args.languages)-{'en'}:
+                        master.mark(row,'translation','blocked',lang,'English checks')
+            report['english_master']=[r['id'] for r in approved]
+            if set(args.languages)-{'en'} and 'Request limit reached' not in errors:
+                for row in approved:
+                    error=process_one(lambda r: master.translate_reviewed(r,args.languages),row)
+                    if error: errors.append(error)
+                    checkpoint()
+                    if error=='Request limit reached': break
         report['requests'] = dict(sent=requests.calls, reused=requests.hits, limit=requests.maximum)
         (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
         if args.spend:

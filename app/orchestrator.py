@@ -1,4 +1,5 @@
 """Coordinate a story's editorial stages and keep an auditable status trail."""
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 
 
@@ -20,7 +21,6 @@ class MasterOrchestrator:
 
     def process(self, row, languages):
         # A partial result remains in row if any provider fails or the budget ends.
-        from concurrent.futures import ThreadPoolExecutor, as_completed
         row.setdefault('editions', {})
         self.mark(row, 'english_draft', 'started', 'en')
         try:
@@ -46,6 +46,14 @@ class MasterOrchestrator:
             for lang in dict.fromkeys(languages):
                 if lang != 'en': self.mark(row, 'translation', 'blocked', lang, 'English review')
             return
+
+        self.translate_reviewed(row, languages)
+
+    def translate_reviewed(self, row, languages):
+        english = row['editions']['en']
+        if not english.get('review', {}).get('passed') or (
+                self.fact_check and not english.get('fact_check', {}).get('all_supported')):
+            raise ValueError('English master has not passed checks')
 
         def run(lang):
             record = self.translate(english, lang)
