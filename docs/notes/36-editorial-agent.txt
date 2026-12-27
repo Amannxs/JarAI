@@ -1,0 +1,25 @@
+Step 5 - Editorial Agent
+
+RAG se ek story ke source passages milte hain. Editorial Agent Claude ko
+unhi passages, publisher, source link aur date ke saath request bhejta hai.
+Agent English mein newspaper headline aur 1 se 6 claim sentences banata hai.
+Instructions kehte hain ki headline interesting aur precise ho, clickbait
+na ho. Names, dates, numbers, attribution, uncertainty aur proposed/completed
+status preserve ho. Source chhota ho toh agent facts bana kar lamba na kare.
+
+Har headline aur sentence ke saath supplied evidence ID honi chahiye.
+Unknown IDs, empty result, aur wrong source metadata reject hote hain. Draft
+pending rehta hai. Reviewer aur human review ki zarurat abhi bhi hai.
+Evidence ID ke valid hone se claim automatically verified nahi hota.
+
+Newspaper preview mein sentences ab normal paragraphs mein group hote hain.
+Grouping text ya evidence change nahi karti. Four-language test saved drafts
+se hua. Har PDF mein 2 pages, 8 source links aur 3 images mile. Yeh old sample
+hai, final live generation nahi. Step ke tests mocked model se hue aur koi
+Claude credits use nahi hue. New prompt ki live quality abhi test nahi hui.
+
+Viva practice
+1. Agent ko sirf retrieved source text kyun diya jata hai?
+2. Ek headline mein attribution aur uncertainty preserve karna kyun zaroori hai?
+3. Evidence ID validate hone ke baad bhi reviewer kyun chahiye?
+Exercise - Ek sentence ka evidence ID source passage se compare karo.

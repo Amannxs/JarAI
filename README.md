@@ -32,3 +32,5 @@ The preprocessing audit in each new manifest records invalid records, duplicate 
 Each run writes an ignored `evidence-index.json` snapshot and its SHA-256 in the manifest. Source-scoped local trigram retrieval gives the editor passages with stable IDs, source URL, date and publisher. The snapshot holds only the text supplied by the source adapters. Passage references are not proof of factual support. Cross-language semantic retrieval and independent corroboration remain future work.
 
 Ranking uses transparent local keyword, recency, source-detail and diversity heuristics. The manifest records scores, signals, tentative page positions and selected status. These rankings are uncalibrated and need editorial evaluation. Keywords and source text are not independently verified, and a candidate's final page can change after review.
+
+The English editorial agent checks retrieved passage provenance, requests a sourced headline and claim-level evidence IDs, and groups claims into paragraphs for print. A short source may only support a short article. Automated checks do not establish truth or replace editorial review.
