@@ -1,0 +1,34 @@
+Steps 6 aur 7 - Fact-check aur translation
+
+English editorial draft ke headline aur har sentence ko fact-check stage milta
+hai. Claude ko draft aur RAG passages diye jaate hain. Har claim ke liye
+supported, contradicted ya insufficient status, reason aur relevant passage
+IDs milti hain. Contradicted ya insufficient hone par translations rukti hain.
+Malformed result ya galat evidence ID accept nahi hoti. Manifest aur story
+stage history mein result aur passages milte hain. Pura process human review
+ke liye pending hai.
+
+Do publishers ki exact matching headline ho toh doosre source ke kuch passages
+candidate ke roop mein bheje ja sakte hain. Matching headline se same event,
+source independence ya fact corroboration prove nahi hota. Isliye status mein
+independent verification not established rehta hai. Related articles find
+karna, sources ki independence check karna aur live factual accuracy evaluate
+karna abhi baaki hai. Model ki assessment truth ki guarantee nahi hai.
+
+English draft source check aur English review pass kare tab Translation Agent
+Hindi, Marathi aur Hinglish mein alag drafts banata hai. Har translated claim
+apne corresponding English claim ki evidence IDs rakhta hai. Language guard,
+claim count aur evidence alignment check hota hai. Translation ke baad reviewer
+meaning check karta hai. Human review abhi pending hai.
+
+Production pipeline Claude Haiku API ki multiple calls use karti hai. Claude
+Console alag web app hai, saved API key se Anthropic API direct call hoti hai.
+Is step ke tests mocked the, koi API call nahi bheji. New prompts aur cross-source
+results ka live test baaki hai. Fact checking se requests aur cost badhenge.
+Existing request cap aur cache apply hote hain, cap dollar guarantee nahi hai.
+
+Viva practice
+1. Valid source ID aur claim ka actually supported hona alag kyun hai?
+2. Same headline wale do sources independent hona kyun zaroori nahi?
+3. Translation mein source ID ke saath meaning check kyun karte hain?
+Exercise: ek English claim aur translation ka evidence ID manifest mein milao.

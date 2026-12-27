@@ -18,6 +18,8 @@ from urllib.parse import urlsplit
 from language_guard import ensure_language, matches
 from orchestrator import MasterOrchestrator
 from editorial_agent import draft as editorial_draft, paragraphs
+from fact_checker import check as check_facts
+from translation_agent import translate_edition
 from preprocess import process
 from ranking import rank
 from review_agent import review
@@ -248,13 +250,25 @@ def render(rows, language, folder, require_review=False):
     return True
 
 
+def find_candidates(row, index):
+    candidates=[]
+    # Exact same headline across publishers is only a possible event match.
+    for candidate in row.get('_related_ids', [])[:3]:
+        if candidate not in index['stories']: continue
+        try:
+            candidates.extend(search_evidence_index(index, row['title'][:300], candidate, limit=2))
+        except ValueError:
+            continue
+    return candidates
+
+
 def prepare(row, languages, errors):
     master = MasterOrchestrator(
         generate=lambda story: generate(story, 'en'),
         review=lambda story, lang, record, english: review(story, lang, record, english, ask, MODEL),
-        translate=lambda english, lang: ensure_language(
-            dict({k:english[k] for k in ('draft','evidence','status')}, translated_from='en'),
-            lang, translate, True))
+        translate=lambda english, lang: translate_edition(english,lang,translate),
+        fact_check=lambda story, english: check_facts(story,english,
+            find_candidates(story,story.get('_all_evidence_index',{'stories':{}})),ask,MODEL))
     master.process(row, languages)
 
 
@@ -282,7 +296,7 @@ def main():
     ranked=rank(rows, today=dt.datetime.now(india).date())
     ranking_audit=[{'id':r['id'], 'ranking':r['ranking'], 'selected':i<args.limit} for i,r in enumerate(ranked)]
     rows=ranked[:args.limit]
-    evidence_index=build_evidence_index(rows)
+    evidence_index=build_evidence_index(ranked)
     index_hash=save_evidence_index(evidence_index,folder/'evidence-index.json')
     report={'ranking':ranking_audit,'evidence_index':{'file':'evidence-index.json','sha256':index_hash,'version':evidence_index['version']},'collected':len(rows),'preprocessing':audit,'source_errors':errors,'model':MODEL,'paid':args.spend,'stories':rows}
     for row in rows:
@@ -292,10 +306,14 @@ def main():
             row['image_data'] = fetch_image(row) if row['photo'] else ''
             try:
                 row['_evidence_index']={'version':evidence_index['version'],'stories':{row['id']:evidence_index['stories'][row['id']]}}
+                row['_all_evidence_index']=evidence_index
+                row['_related_ids']=list(dict.fromkeys(row.get('possible_related',[]) + [r['id'] for r in ranked if row['id'] in r.get('possible_related',[])]))
                 try:
                     prepare(row, args.languages, errors)
                 finally:
                     row.pop('_evidence_index',None)
+                    row.pop('_all_evidence_index',None)
+                    row.pop('_related_ids',None)
             except CallLimit:
                 errors.append('Request limit reached')
                 break

@@ -39,7 +39,7 @@ class PipelineIntegrationTests(unittest.TestCase):
         record={'draft':{'headline':claim,'sentences':[claim]},'evidence':[evidence],'status':'pending'}
         row={'id':'s','source':'https://example.org','date':'2026-12-27','editions':{}}
         verdict={'passed':True,'issues':[]}
-        with patch.object(pipeline,'generate',return_value=record), patch.object(pipeline,'review',return_value=verdict), patch.object(pipeline,'ensure_language',side_effect=lambda base,lang,*args:dict(base,translated_from='en')):
+        with patch.object(pipeline,'generate',return_value=record), patch.object(pipeline,'review',return_value=verdict), patch.object(pipeline,'check_facts',return_value={'all_supported':True}), patch.object(pipeline,'translate_edition',side_effect=lambda base,lang,*args:dict(base,translated_from='en')):
             pipeline.prepare(row,['en','hi','mr','hinglish'],[])
         self.assertEqual(set(row['editions']),{'en','hi','mr','hinglish'})
         self.assertTrue(all(v['review']['passed'] for v in row['editions'].values()))

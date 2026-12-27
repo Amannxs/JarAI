@@ -3,11 +3,12 @@ from datetime import datetime, timezone
 
 
 class MasterOrchestrator:
-    def __init__(self, generate, review, translate, max_workers=3):
+    def __init__(self, generate, review, translate, max_workers=3, fact_check=None):
         self.generate = generate
         self.review = review
         self.translate = translate
         self.max_workers = max_workers
+        self.fact_check = fact_check
 
     @staticmethod
     def mark(row, stage, status, language=None, detail=None):
@@ -26,6 +27,14 @@ class MasterOrchestrator:
             english = self.generate(row)
             row['editions']['en'] = english
             self.mark(row, 'english_draft', 'complete', 'en')
+            if self.fact_check:
+                self.mark(row, 'fact_check', 'started', 'en')
+                english['fact_check'] = self.fact_check(row, english)
+                self.mark(row, 'fact_check', 'source_supported' if english['fact_check']['all_supported'] else 'needs_review', 'en')
+                if not english['fact_check']['all_supported']:
+                    for lang in dict.fromkeys(languages):
+                        if lang != 'en': self.mark(row, 'translation', 'blocked', lang, 'Fact check')
+                    return
             self.mark(row, 'review', 'started', 'en')
             english['review'] = self.review(row, 'en', english, english)
             passed = english['review']['passed']

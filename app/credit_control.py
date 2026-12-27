@@ -32,8 +32,12 @@ class Requests:
             value = json.loads(raw)
             inputs = json.loads(payload['messages'][0]['content'])
             if isinstance(inputs, dict):
-                from review_agent import valid_verdict
-                valid = valid_verdict(value)
+                if 'claims' in inputs and 'evidence' in inputs and 'target_language' not in inputs:
+                    from fact_checker import validate_fact_result
+                    valid = bool(validate_fact_result(value,len(inputs['claims']),{e['id'] for e in inputs['evidence']}))
+                else:
+                    from review_agent import valid_verdict
+                    valid = valid_verdict(value)
             elif inputs and isinstance(inputs[0], str):
                 valid = isinstance(value,list) and len(inputs)==len(value) and all(
                     isinstance(t,str) and 0 < len(t.strip()) <= 600 for t in value)

@@ -32,7 +32,7 @@ class CreditTests(unittest.TestCase):
 
     def test_english_rejection_stops_spending(self):
         row = {'editions':{}}
-        with patch('pipeline.generate',return_value={}), patch('pipeline.review',return_value={'passed':False}), patch('pipeline.translate') as translate:
+        with patch('pipeline.generate',return_value={}), patch('pipeline.check_facts',return_value={'all_supported':True}), patch('pipeline.review',return_value={'passed':False}), patch('pipeline.translate') as translate:
             prepare(row,['hi','mr','hinglish'],[])
             translate.assert_not_called()
             self.assertEqual(list(row['editions']),['en'])
