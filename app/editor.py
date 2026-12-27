@@ -35,6 +35,17 @@ def digest(story):
     return hashlib.sha256(json.dumps(content, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
 
+def ready(story):
+    """Check current approval against the exact reviewed text and evidence."""
+    try:
+        if any(not isinstance(story[k], str) or not story[k].strip()
+               for k in ("sentence", "passage", "source", "date")):
+            return False
+        return story.get("status") == "approved" and story.get("approved_hash") == digest(story)
+    except (KeyError, TypeError):
+        return False
+
+
 def initialize(folder):
     with (ROOT / "reports/pilot.tsv").open(encoding="utf8") as file:
         rows = list(csv.DictReader(file, delimiter="\t"))
@@ -70,6 +81,11 @@ def main():
     select = sub.add_parser("select")
     select.add_argument("id")
     select.add_argument("index", type=int, nargs="+")
+    edit = sub.add_parser("edit")
+    edit.add_argument("id")
+    edit.add_argument("text")
+    check = sub.add_parser("check")
+    check.add_argument("id")
     decide = sub.add_parser("decide")
     decide.add_argument("id")
     decide.add_argument("decision", choices=["approve", "reject"])
@@ -85,13 +101,23 @@ def main():
         for i, fragment in enumerate(story["fragments"]):
             print(f"[{i}] {fragment}")
         return
-    if args.action == "select":
+    if args.action == "check":
+        if ready(story):
+            print("Approval matches current draft and passage. Rights and publication checks remain.")
+            return
+        raise SystemExit("Not ready: review and approve current draft and passage.")
+    if args.action == "edit":
+        if not args.text.strip():
+            raise SystemExit("Draft cannot be empty.")
+        story["sentence"] = args.text.strip()
+        story["status"], story["approved_hash"] = "pending", ""
+    elif args.action == "select":
         if any(i < 0 or i >= len(story["fragments"]) for i in args.index):
             raise SystemExit("Invalid fragment index")
         story["passage"] = "\n\n".join(story["fragments"][i] for i in dict.fromkeys(args.index))
         story["status"], story["approved_hash"] = "pending", ""
     else:
-        if args.decision == "approve" and not story["passage"]:
+        if args.decision == "approve" and any(not isinstance(story.get(k), str) or not story[k].strip() for k in ("sentence", "passage", "source", "date")):
             raise SystemExit("Select a source passage before approval.")
         story["status"] = "approved" if args.decision == "approve" else "rejected"
         story["approved_hash"] = digest(story) if args.decision == "approve" else ""
