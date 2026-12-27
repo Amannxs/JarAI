@@ -1,0 +1,110 @@
+JarAI - Permission requests (drafts, not sent)
+Date checked: 27 December 2026, UTC
+
+These are drafts. Replace the placeholders with the team's actual details.
+Please do not treat the contacts as rights grants. Ask whether the recipient
+can authorize both text and images and whether third-party rights apply.
+
+============================================================
+1. MAHASAMVAD / DGIPR
+Public contact on https://www.mahasamvad.in/blog-page_73/
+To: mahadgiprnews2016@gmail.com
+Subject: Permission request for student news project JarAI
+
+Dear Sir/Madam,
+
+We are a team of three final-year Computer Engineering students at [college
+name], working on JarAI, a non-commercial academic newspaper prototype.
+
+May we use Mahasamvad news releases and the associated photographs in our
+project? We would like to collect the material automatically, store it for
+retrieval, send relevant text to Anthropic's Claude API for AI-assisted
+rewriting and fact checking, and prepare English, Hindi, Marathi and Hinglish
+editions. We intend to credit Mahasamvad and include the original source link
+and date. The prototype may be demonstrated to examiners and made available
+online for educational demonstration.
+
+Could you please confirm in writing whether these uses are permitted, whether
+we may translate and adapt the material, and any required attribution, retention
+limits or other conditions? Are photographs covered by your permission, or do
+some require separate permission from their photographers or other owners?
+If another department handles this request, please direct us to them.
+
+Thank you,
+[Student name]
+[College, department]
+[Email]
+[Project link, if public]
+
+============================================================
+2. DEUTSCHE WELLE
+Official licensing page: https://corporate.dw.com/en/licensing/s-77142067
+Official contact page lists Business and Sales: business-and-sales@dw.com
+Licensing form on the licensing page may be the better route. Please confirm
+that this address handles the request or ask them to redirect it.
+Subject: Academic permission enquiry - DW news in student prototype
+
+Dear DW Licensing Team,
+
+We are three final-year Computer Engineering students at [college name]
+building JarAI, a non-commercial academic news prototype. We would like to
+ask about permission and any applicable fees for automatically retrieving DW
+World RSS headlines and descriptions, retaining them as source evidence,
+sending excerpts to Anthropic's Claude API for AI-assisted summaries and
+translations, and displaying the resulting English, Hindi, Marathi and
+Hinglish editions in a student demonstration, including a possible public
+educational website. We would include DW attribution, the original link and
+date.
+
+Could you advise whether a licence is needed for each use, whether the
+proposed automated collection and AI processing are permitted, and what
+attribution, retention and republication conditions apply? Please also let
+us know whether any DW or third-party photographs can be included and how
+those rights should be cleared separately.
+
+Thank you,
+[Student name]
+[College, department]
+[Email]
+[Project link, if public]
+
+============================================================
+3. UN NEWS
+Official site links to https://www.un.org/en/about-us/copyright and
+https://www.un.org/en/about-us/terms-of-use . The terms endpoint returned
+HTTP 403 during this check. https://news.un.org/en/contact-us returned a
+security challenge, so the correct licensing contact is unconfirmed.
+
+Subject: Request for guidance on UN News text and photographs
+
+Dear UN News team,
+
+We are three final-year Computer Engineering students at [college name]
+developing JarAI, a non-commercial academic newspaper prototype. We wish to
+ask whether we may automatically retrieve UN News RSS headlines and
+summaries, store them as source evidence, send excerpts to Anthropic's Claude
+API to create summaries and translations, and display the resulting English,
+Hindi, Marathi and Hinglish editions during student assessment and on a
+possible public educational website. We would credit UN News and link to and
+date each original article.
+
+Please advise what conditions or permission apply to these text uses and
+whether photographs supplied with the feed require separate clearance from
+UN Photo or another rights holder. Please also advise attribution, retention,
+third-party processing and any other required conditions, or direct us to the
+appropriate contact.
+
+Thank you,
+[Student name]
+[College, department]
+[Email]
+[Project link, if public]
+
+============================================================
+4. PIB sample already used in the 15-page prototype
+The existing source audit records an attribution and accurate reproduction
+policy at https://www.pib.gov.in/ContentPage.aspx?menuid=137&reg=1&lang=1 .
+That endpoint returned HTTP 403 on this check. No current reuse permission,
+photo rights or contact have been confirmed in this check. Seek guidance from
+PIB, particularly for AI adaptation, translation, public deployment and
+individual photographs, before treating the sample as cleared.
