@@ -19,11 +19,19 @@ def build(stories):
         ("या कार्यक्रमात विविध उद्योगांमधील १०० हून अधिक सुरक्षा अधिकाऱ्यांनी सहभाग घेतला.", [2]),
         ("प्रशिक्षणाचा उद्देश औद्योगिक सुरक्षेविषयी जागरूकता वाढवणे आणि तांत्रिक क्षमता बळकट करणे हा होता.", [2]),
     ]
+    headline = "नागपूरमध्ये औद्योगिक सुरक्षेसाठी दोन दिवसीय प्रशिक्षण"
+    headline_html = (
+        '<details class="headline"><summary><h2>' + ESC(headline) + '</h2>'
+        '<span>शीर्षकाचा स्रोत पाहा</span></summary><blockquote>'
+        + ESC(fragments[1]) + '</blockquote><p>PIB मुंबई · '
+        + ESC(story["date"]) + ' · <a href="'
+        + ESC(story["source"], quote=True) + '">मूळ स्रोत</a></p></details>'
+    )
     cards = []
     for text, indexes in sentences:
         passages = "".join("<blockquote>" + ESC(fragments[i]) + "</blockquote>" for i in indexes)
         cards.append(f'<details><summary>{ESC(text)}</summary>{passages}<p>PIB मुंबई · {ESC(story["date"])} · <a href="{ESC(story["source"], quote=True)}">मूळ स्रोत</a></p></details>')
-    return """<!doctype html><html lang="mr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JarAI संपादकीय मसुदा</title><style>body{background:#f1e9d8;color:#211c18;max-width:850px;padding:20px;margin:auto;font-family:Georgia,serif;line-height:1.8}header{text-align:center;border-bottom:4px double}h1{font-size:3rem;margin:.2em}article{padding:1rem;max-width:65ch}summary{cursor:pointer;font-size:1.16rem}details{padding:.6rem 0}blockquote{border-left:3px solid #886d49;padding-left:1rem;margin-left:0}aside{background:#f7d99c;padding:1rem}</style><header><p>AI सहाय्यित · संपादकीय चाचणी</p><h1>JarAI</h1></header><aside>हा संपादकाच्या पडताळणीसाठी मसुदा आहे. प्रकाशनास मान्यता दिलेली नाही. प्रत्येक वाक्यावर क्लिक केल्यास संदर्भ दिसेल.</aside><main><article>""" + "".join(cards) + "</article></main></html>"
+    return """<!doctype html><html lang="mr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JarAI संपादकीय मसुदा</title><style>body{background:#f1e9d8;color:#211c18;max-width:850px;padding:20px;margin:auto;font-family:Georgia,serif;line-height:1.8}header{text-align:center;border-bottom:4px double}h1{font-size:3rem;margin:.2em}article{padding:1rem;max-width:65ch}.headline{border-bottom:3px double #211c18}.headline h2{font-size:clamp(1.9rem,6vw,3.4rem);line-height:1.25;margin:.3em 0}.headline span{font-size:.85rem;font-weight:normal;color:#704032}.headline summary{list-style:none}summary{cursor:pointer;font-size:1.16rem}details{padding:.6rem 0}blockquote{border-left:3px solid #886d49;padding-left:1rem;margin-left:0}aside{background:#f7d99c;padding:1rem}</style><header><p>AI सहाय्यित · संपादकीय चाचणी</p><h1>JarAI</h1></header><aside>हा संपादकाच्या पडताळणीसाठी मसुदा आहे. प्रकाशनास मान्यता दिलेली नाही. प्रत्येक वाक्यावर क्लिक केल्यास संदर्भ दिसेल.</aside><main><article>""" + headline_html + "".join(cards) + "</article></main></html>"
 
 
 if __name__ == "__main__":

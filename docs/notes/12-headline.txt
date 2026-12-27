@@ -1,0 +1,31 @@
+JarAI | Stage 3 | Newspaper headline
+
+Kya banaya?
+Nagpur story ko bade bold Marathi title ke saath newspaper style diya.
+Headline par click karo toh PIB ka supporting passage, date aur link
+khulta hai. Phone ke liye text screen ke hisaab se adjust hota hai.
+
+Headline maine source padhkar manually likhi hai. Iska automatic
+generation aur editor verification abhi pending hai. Newspaper draft
+abhi publish nahi hua.
+
+Run
+python3 app/long_draft.py
+Browser mein data/long-draft.html kholo. Iske liye pehle local
+data/editor.json banana zaroori hai. 10-editor.txt dekho.
+
+Testing
+Ek headline aur teen sentences ke liye evidence panels aur links ginte
+hue check kiye. Headline mein location aur do din source se match hain.
+
+Viva
+1. Headline ka proof kyun? Headline bhi factual claim kar sakti hai.
+2. Eye-catching headline kaise banayenge? Clear aur short words use karke.
+3. Kya headline automatically verified hai? Nahi, editor check baaki hai.
+
+Khud karo
+Headline ka size CSS mein badlo aur phone par padhkar dekho.
+
+Project summary so far
+Ek local story, source-linked headline aur three sentence panels bane.
+Next mein editor approval aur Claude-based article generation jodna hai.
