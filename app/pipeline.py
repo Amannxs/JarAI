@@ -20,7 +20,7 @@ from orchestrator import MasterOrchestrator
 from preprocess import process
 from review_agent import review
 from credit_control import Requests, CallLimit
-from retrieval import retrieve
+from evidence_index import build as build_evidence_index, save as save_evidence_index, search as search_evidence_index
 from rag_writer import validate
 from weekly_collect import clean
 
@@ -115,7 +115,8 @@ def generate(row,lang):
         base = generate(row,'en')
         return ensure_language(dict(base,translated_from='en'),lang,translate,True)
     # Query is scoped to the story, so unrelated coverage cannot contaminate it.
-    found=retrieve({row['id']:row},row['title'],row['id'],limit=6)
+    index=row.get('_evidence_index') or build_evidence_index([row])
+    found=search_evidence_index(index,row['title'][:300],row['id'],limit=6)
     if not found:
         raise ValueError('No retrieved evidence')
     payload={'model':MODEL,'max_tokens':1200,'temperature':0,
@@ -309,14 +310,20 @@ def main():
     rows,errors,audit=collect(args.hours,today=args.today,include_audit=True)
     for row in rows: row['category']=category(row)
     rows=rank(rows)[:args.limit]
-    report={'collected':len(rows),'preprocessing':audit,'source_errors':errors,'model':MODEL,'paid':args.spend,'stories':rows}
+    evidence_index=build_evidence_index(rows)
+    index_hash=save_evidence_index(evidence_index,folder/'evidence-index.json')
+    report={'evidence_index':{'file':'evidence-index.json','sha256':index_hash,'version':evidence_index['version']},'collected':len(rows),'preprocessing':audit,'source_errors':errors,'model':MODEL,'paid':args.spend,'stories':rows}
     for row in rows:
         row['editions']={}
     for row in rows:
         if args.spend:
             row['image_data'] = fetch_image(row) if row['photo'] else ''
             try:
-                prepare(row, args.languages, errors)
+                row['_evidence_index']={'version':evidence_index['version'],'stories':{row['id']:evidence_index['stories'][row['id']]}}
+                try:
+                    prepare(row, args.languages, errors)
+                finally:
+                    row.pop('_evidence_index',None)
             except CallLimit:
                 errors.append('Request limit reached')
                 break

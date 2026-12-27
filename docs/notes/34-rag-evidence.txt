@@ -1,0 +1,31 @@
+Number 3 - RAG aur evidence index
+
+Har run mein selected collected stories ka evidence-index.json banta hai.
+Ismein source URL, publisher, date aur text passages locally save hote hain.
+Manifest mein index ka SHA-256 checksum milta hai. data/ GitHub mein upload
+nahi hota. Long passages sentence aur word boundaries par 700 characters
+tak ke chunks mein split hote hain. Har chunk ka stable evidence ID hai.
+
+English draft ke liye sirf usi story ke chunks search hote hain. Relevant
+passages Claude ko diye jaate hain. Har headline aur sentence ka evidence ID
+usi result se hona chahiye. English se translations mein IDs preserve hote
+hain. Reviewer ko passage, URL aur date dikhte hain. Unknown IDs reject hote
+hain. Evidence ID valid hone ka matlab claim factually correct nahi hota.
+
+Offline saved Mahasamvad sample par 100/100 stories ke liye kam se kam ek
+chunk retrieve hua. 100/100 ke liye ek se zyada chunk bhi mila. Yeh sirf
+availability check hai, relevance accuracy ya fact-check score nahi hai.
+Tests mein source filter, metadata, stable ID, unsupported IDs, index reload
+and chunk content checks hain. Koi Claude API call nahi ki gayi.
+
+Limitations - yeh character-trigram search hai, multilingual semantic vector
+search nahi. Cross-source fact checking connected nahi hai. Current adapters
+source ke limited paragraphs ya RSS summary hi dete hain. Related stories aur
+full article coverage ensure nahi hoti. Human verification aur source/image
+rights review abhi pending hain.
+
+Viva practice
+1. Evidence ID aur evidence se factual support mein kya antar hai?
+2. Story scope se doosri news ke passages ka risk kaise ghatta hai?
+3. Same language ke lexical search mein bhi relevant passage miss kyun ho sakta hai?
+Exercise - manifest ke evidence ID ko evidence-index.json ke source text se milao.
