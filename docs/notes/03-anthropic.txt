@@ -1,0 +1,19 @@
+JarAI | 03 | Claude API access
+
+Cloud workspace mein ANTHROPIC_API_KEY abhi available nahi hai.
+Isliye Anthropic ko request nahi gayi. Key valid hai ya nahi, ye
+abhi pata nahi hai.
+
+Codex mein is chat ki Cloud environment settings kholo. Saved secret
+ko ANTHROPIC_API_KEY naam se jodo. Allowed domain api.anthropic.com
+rakho. Change ko current chat par apply karo. Key chat mein mat bhejo.
+
+JarAI folder mein check karne ki command
+python3 scripts/check_anthropic.py
+
+Viva mein sawaal
+Models ki list milne ka kya matlab hai?
+API ne list dekhne di. Isse credits ya writing quality confirm nahi hoti.
+
+Project summary so far
+Check script ready hai. Access verify karna baaki hai.
