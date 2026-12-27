@@ -1,0 +1,36 @@
+JarAI | Stage 3 | Thodi detailed story aur evidence
+
+Kya banaya?
+Nagpur industrial safety training ki story ko teen sentences mein likha.
+Har sentence par click karo aur uske liye source passage, PIB ki date
+aur link dikhega. Yeh source passages local editor ki saved file se aaye.
+Maine yeh teen draft sentences source se khud likhe. Claude ne inhe
+generate nahi kiya. Yeh editor review ke liye demo hai.
+
+Kaise chalayein?
+Pehle 10-editor.txt ke instructions se data/editor.json banao. Phir
+python3 app/long_draft.py
+data/long-draft.html browser mein kholo. Page offline khulega. Original
+PIB website kholne ke liye internet chahiye.
+
+Testing
+Teen sentence panels, teen passages aur teen links check kiye.
+Editor ko har sentence aur passage ka meaning source par check karna hai.
+
+Limitations
+Abhi ek hi story hai. HTML build editor ki approval status use nahi
+karta. Yeh draft publish nahi hua. Paragraph selection ka automation,
+Claude se longer article, image rights aur source permission checks baaki
+hain. Local source excerpts ko public GitHub par upload nahi kiya hai.
+
+Viva
+1. Har sentence ka evidence kyun? Reader specific fact check kar sake.
+2. Kya yeh complete RAG hai? Nahi, passages abhi manually select kiye.
+3. Source se support ka matlab truth hai? Nahi, source bhi galat ho sakta hai.
+
+Khud karo
+Teesre sentence ko source se compare karo aur batao koi detail chhooti hai?
+
+Project summary so far
+Draft mein 3 clickable sentences hain. Editor approval aur publishing
+abhi connected nahi hain. Agla module editor review aur claim checking.
