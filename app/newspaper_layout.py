@@ -58,6 +58,16 @@ def sections(rows):
         if min(len(general),len(features)) < 3:
             return [('Daily Briefing',general+features)]
         return [('Top News & Regions',general),('More News',features)]
+    if len(active)>1 and active[-1][0]==SPORT and len(active[-1][1])<=2:
+        # A single sports brief can share the back page with features.
+        name,features=active[-2]
+        if name in (LIFE,'Business, Tech & Life') and len(features)>=6:
+            take=5-len(active[-1][1])
+            active[-1]=('Features & Sports',features[-take:]+active[-1][1])
+            active[-2]=(name,features[:-take])
+    if len(groups[CITY]) in (1,2) and groups[WORLD]:
+        active=[(name,items) if name!=WORLD else ('Region, Nation & World',groups[CITY]+items)
+                for name,items in active if name!=CITY]
     return active
 
 
