@@ -230,6 +230,8 @@ def render(rows, language, folder):
     main{columns:4;column-gap:18px;column-rule:1px solid #aaa}article{break-inside:avoid;border-bottom:1px solid #aaa;padding:12px 0}
     img{display:block;max-width:100%;max-height:180px;margin:10px auto}a,small{color:#85221c}sup{font-size:9px}details{font-size:11px}footer{border-top:1px solid}
     </style><header><h1>JarAI</h1><p>'''+esc(LANG[language])+''' · AI-assisted draft · Review pending</p></header><main>'''+''.join(cards)+'''</main><footer>Evidence IDs in the HTML edition. Source and image reuse review pending.</footer></html>'''
+    if language == 'hinglish':
+        document = document.replace('</style>', 'body{font-size:16px;line-height:1.45}h2{font-size:22px}</style>')
     path=folder/(language+'.html'); path.write_text(document,encoding='utf8')
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
