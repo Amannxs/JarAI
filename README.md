@@ -17,7 +17,7 @@ python3 scripts/review.py
 python3 scripts/check_sources.py
 ```
 
-The last command contacts public indexes and skips restricted endpoints. Source availability changes. Keep private data outside Git. The optional model pilot uses a saved ANTHROPIC_API_KEY and can incur charges. Read [pilot notes](docs/notes/05-models.txt) before running it.
+The last command contacts public indexes and reports available results and access errors. Source availability changes. Keep private data outside Git. The optional model pilot uses a saved ANTHROPIC_API_KEY and can incur charges. Read [pilot notes](docs/notes/05-models.txt) before running it.
 
 ## Automated daily edition prototype
 
@@ -38,3 +38,5 @@ The English editorial agent checks retrieved passage provenance, requests a sour
 The English draft now goes through a claim-level Claude source-support check before English review and translation. Contradicted or insufficient claims block that story's translation. Exact headline matches from other publishers are only candidate evidence. Source independence and truth are not automatically established. The dedicated translation stage retains claim evidence IDs and still needs human review. These new calls increase spending and have only been tested with mocks so far.
 
 Daily runs also support a local review queue. `python app/review_queue.py data/runs/RUN_ID list` lists review status, `show STORY_ID en` displays the draft and evidence, and `decide STORY_ID en approved --reviewer "Team" --note "Checked source"` records a human decision. Run `export en` to render currently approved items that also passed AI review. Decisions become stale if relevant content changes. These exports remain drafts and require source and image rights review.
+
+The daily prototype includes user-selected RSS feeds from the supplied ZIP for the private student demo. `--exclude-private-sources` omits them. It reads feed descriptions rather than article pages, retains attribution and marks reuse rights unverified. Source and image permissions and the applicability of publisher terms remain to be reviewed, especially before public deployment. Feed entries do not equal unique events and image URLs do not guarantee usable images.

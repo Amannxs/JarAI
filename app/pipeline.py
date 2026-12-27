@@ -21,6 +21,7 @@ from editorial_agent import draft as editorial_draft, paragraphs
 from fact_checker import check as check_facts
 from translation_agent import translate_edition
 from preprocess import process
+import private_feeds
 from ranking import rank
 from review_agent import review
 from credit_control import Requests, CallLimit
@@ -99,7 +100,7 @@ def collect_dw():
     return rows
 
 
-def collect(hours, now=None, today=False, include_audit=False):
+def collect(hours, now=None, today=False, include_audit=False, include_private=False):
     now=now or dt.datetime.now(dt.timezone.utc)
     # Feed dates have day precision for Maharashtra. Include the boundary day.
     india=dt.timezone(dt.timedelta(hours=5,minutes=30))
@@ -110,7 +111,13 @@ def collect(hours, now=None, today=False, include_audit=False):
     for name,fn in (('collect_maha',collect_maha),('collect_un',collect_un),('collect_dw',collect_dw)):
         try: result.extend(fn())
         except (OSError,ValueError,KeyError,ET.ParseError) as exc: errors.append(f'{name}: {type(exc).__name__}')
+    feed_stats=[]
+    if include_private:
+        private_rows,feed_stats,feed_errors=private_feeds.collect(normalize)
+        result.extend(private_rows)
+        errors.extend(f"{e['publisher']} {e['feed']}: {e['error']}" for e in feed_errors)
     unique, audit = process(result, cutoff, day)
+    audit['private_feeds']=feed_stats
     return (unique, errors, audit) if include_audit else (unique, errors)
 
 
@@ -161,17 +168,22 @@ def category(row):
     }
     for name, words in categories.items():
         if any(word in text for word in words): return name
-    return 'World' if row['region'] == 'International' else 'General'
+    hints={'sports':'Sports','business':'Economy','entertainment':'Entertainment','lifestyle':'Lifestyle'}
+    return hints.get(row.get('feed_category'),'World' if row['region']=='International' else 'General')
 
 
 def fetch_image(row):
     from PIL import Image, ImageOps
     url = row['photo']
     parts = urlsplit(url)
-    if parts.scheme != 'https' or parts.hostname not in ('mahasamvad.in', 'www.mahasamvad.in', 'global.unitednations.entermediadb.net'):
+    if parts.scheme != 'https' or parts.hostname not in ({'mahasamvad.in', 'www.mahasamvad.in', 'global.unitednations.entermediadb.net'} | private_feeds.IMAGE_HOSTS):
         return ''
     class NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, *args): return None
+    if parts.hostname in private_feeds.IMAGE_HOSTS:
+        try:
+            if not private_feeds.allowed(url): return ''
+        except (OSError,ValueError): return ''
     request = urllib.request.Request(url, headers={'User-Agent':'JarAI student project/1.0'})
     try:
         with urllib.request.build_opener(NoRedirect).open(request, timeout=20) as response:
@@ -201,7 +213,7 @@ def render(rows, language, folder, require_review=False):
         details=''.join('<li><b>'+esc(k)+'</b> '+esc(v['passage'])+'</li>' for k,v in evidence.items())
         claims=''.join('<p>'+ ' '.join(esc(s['text'])+' <sup>['+esc(', '.join(s['evidence']))+']</sup>' for s in group)+'</p>' for group in paragraphs(d['sentences']))
         photo = row.get('image_data', '')
-        image = '<img src="'+photo+'" alt="Source image"><small>Image: '+esc(row['publisher'])+'</small>' if photo else ''
+        image = '<img src="'+photo+'" alt="Source image"><small>Image via '+esc(row['publisher'])+' · rights unverified</small>' if photo else ''
         included.append(row)
         cards.append('<article><small>'+esc(row['category'])+' · '+esc(row['region'])+' · '+esc(row['publisher'])+' · '+esc(row['date'])+'</small>'
                      '<h2>'+esc(d['headline']['text'])+'</h2><sup>['+esc(', '.join(d['headline']['evidence']))+']</sup>'+image+claims+'<a href="'+esc(row['source'],quote=True)+'">Source ↗</a>'
@@ -213,7 +225,7 @@ def render(rows, language, folder, require_review=False):
     for i in range(count):
         start, end = i*len(cards)//count, (i+1)*len(cards)//count
         group = cards[start:end]
-        sheets.append(f'<section><header><h1>Jar<span>AI</span></h1><b>{esc(LANG[language])}</b>'
+        sheets.append(f'<section><header><h1>Jar<span>AI</span></h1><b>{esc(LANG[language])} · PRIVATE STUDENT DEMO</b>'
                       f'<strong>{i+1:02} / {count:02}</strong></header>'
                       f'<main style="--rows:{(len(group)+1)//2}">'+''.join(group)+'</main>'
                       '<footer>AI-assisted draft · Editorial review pending · Source evidence in HTML</footer></section>')
@@ -288,6 +300,7 @@ def prepare(row, languages, errors):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--max-calls',type=int,default=240,help='Hard per-run request count including retries')
+    p.add_argument('--exclude-private-sources',action='store_true',help='Skip user-selected private educational demo feeds')
     p.add_argument('--hours',type=int,default=48)
     p.add_argument('--today',action='store_true',help='Use current date in India; source date precision varies')
     p.add_argument('--limit',type=int,default=10,help='Maximum articles per run')
@@ -303,7 +316,7 @@ def main():
     if args.spend and not os.getenv('ANTHROPIC_API_KEY'): p.error('ANTHROPIC_API_KEY missing')
     folder=args.output/dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
     folder.mkdir(parents=True,exist_ok=False)
-    rows,errors,audit=collect(args.hours,today=args.today,include_audit=True)
+    rows,errors,audit=collect(args.hours,today=args.today,include_audit=True,include_private=not args.exclude_private_sources)
     for row in rows: row['category']=category(row)
     india=dt.timezone(dt.timedelta(hours=5,minutes=30))
     ranked=rank(rows, today=dt.datetime.now(india).date())

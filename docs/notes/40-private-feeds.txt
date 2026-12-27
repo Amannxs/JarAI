@@ -1,0 +1,43 @@
+ZIP sources - private educational demo
+
+Team ke private demo ke request par original ZIP ki 15 listed feed entries
+check ki. 11 feed entries ko pipeline mein joda hai: ABP Majha ke 2, TV9
+Marathi ke 2, Lokmat sports, BBC Hindi, Amar Ujala ke 3, The Hindu aur BBC
+World. Purane Mahasamvad, DW aur UN News feeds bhi hain. Ek publisher ke
+multiple feeds ho sakte hain. List ko complete approved source list na samjhein.
+
+Google News RSS robots check mein disallow tha. NDTV FeedBurner ke robots
+non-text mile aur PIB robot request par HTTP error aaya. In chaar feed entries
+ka reliable integration nahi hua. Kis source se kab tak access hoga ya feed
+kab change hogi, fixed nahi hai. Private sources hatane ke liye pipeline
+--exclude-private-sources option deta hai.
+
+Feeds se headline, description, URL, date aur available image URL liya jata
+hai. Full article pages scrape nahi hote. Empty description ho toh headline
+only mark hota hai. Short description se long passage ki guarantee nahi hai.
+Images ke liye feed ke known image domains par technical check hota hai.
+Kuch image URLs block ya fail ho sakte hain. PDF par private student demo
+label aur image source diya hai. Image rights unverified rehte hain.
+
+27 Dec 2026 ke ek collection-only run mein 624 entries adapters se aayi.
+India calendar date filter aur exact duplicate filtering ke baad 242 entries
+bani. Ye unique events ya cleared facts ki ginti nahi hai. 100 selected items
+mein 81 ke paas image URL tha. Yeh downloadable image count nahi hai. Ek-ek
+image sample mein TV9, ABP, BBC Hindi, BBC aur Mahasamvad ki image decode hui.
+The Hindu ki selected image access ya robot check se pass nahi hui.
+Sources ka feed limit, date window aur repeated events count badal sakte hain.
+
+No Claude API call hui. Dataset raw output aur source content ignored data/
+mein hai, public GitHub par upload nahi. Private educational intent team ne
+bataya hai. Terms aur copyright ka conclusion sirf non-commercial hone se
+apne aap clear nahi hota. TV9 aur Lokmat ki website terms mein unauthorized
+scraping/derivative use ke restrictions ka zikr hai, including free derivative
+material in Lokmat terms. Applicability to this specific use is unverified.
+Source aur image rights pehle se pending hain. Public deployment aur commercial
+use se pehle rights holder ke terms aur permissions review karni hongi.
+
+Viva practice
+1. Feed entry count aur unique event count mein difference kya hai?
+2. Image URL aur successfully decoded image mein kya farak hai?
+3. Headline-only source se lamba passage banana kyun galat ho sakta hai?
+Exercise - Manifest mein feed_url, content_scope aur image URL dekho.

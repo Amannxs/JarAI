@@ -90,8 +90,6 @@ def main():
     for name, (path, rights) in sites.items():
         url = "https://" + path
         try:
-            if not folder and name in ("TV9", "Lokmat", "Loksatta"):
-                raise ValueError("held by terms")
             raw = (folder / (name+".sample")).read_bytes() if folder else live(url)
             values = measure(name, raw, now)
         except error.HTTPError as exc:
