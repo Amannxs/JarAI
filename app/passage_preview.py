@@ -70,11 +70,31 @@ def build():
     body.insert(1, lead("तज्ज्ञांनी औद्योगिक जोखीम ओळखण्याच्या आणि तिचे मूल्यांकन करण्याच्या पद्धती समजावून सांगितल्या.", [5]))
     body.append(lead("या सरावातून अधिकाऱ्यांना आपत्कालीन परिस्थितीत प्रतिसाद कसा द्यावा आणि त्यासाठी कोणती तयारी करावी याची माहिती मिळाली.", [6]))
     paragraphs = ''.join('<p>' + ' '.join(body[i:i+2]) + '</p>' for i in range(0, len(body), 2))
+    all_stories = json.loads((DATA / "editor.json").read_text(encoding="utf8"))
+    # Source excerpts were manually checked against each saved PIB release.
+    refs = {
+        "2355355": ([5], "पेन्शनधारक"),
+        "2355549": ([1, 4], "शैक्षणिक"),
+        "2355571": ([1], "राणासन"),
+        "2355507": ([1], "विज्ञान भवन"),
+        "2355629": ([0, 1], "मन की बात"),
+        "2355365": ([3], "नीमच"),
+    }
     briefs = []
     for pid, section, headline, text in BRIEFS:
-        evidence = [rows[pid]["facts"]]
-        copy = ' '.join(link(s.rstrip(".") + ".", pid, evidence) for s in text.replace("डॉ. ", "डॉ. ").split(". ") if s)
-        briefs.append(f'<article><b>{section}</b><h3>{link(headline,pid,evidence)}</h3><p>{copy}</p></article>')
+        indexes, anchor = refs[pid]
+        fragments = all_stories[pid]["fragments"]
+        evidence = [fragments[i] for i in indexes]
+        if not any(anchor in fragment for fragment in evidence):
+            raise ValueError(f"Recheck source mapping for {pid}")
+        image_path = DATA / f"{pid}.jpg"
+        photo = ""
+        if pid in ("2355355", "2355549") and image_path.exists():
+            encoded = base64.b64encode(image_path.read_bytes()).decode()
+            photo = f'<figure><img src="data:image/jpeg;base64,{encoded}" alt="PIB कडील संबंधित चित्र"><figcaption>स्रोत · PIB मुंबई · पुनर्वापर तपासणे बाकी</figcaption></figure>'
+
+        copy = ' '.join(link(s.rstrip(".") + ".", pid, evidence, original=True) for s in text.replace("डॉ. ", "डॉ. ").split(". ") if s)
+        briefs.append(f'<article><b>{section}</b><h3>{link(headline,pid,evidence,original=True)}</h3>{photo}<p>{copy}</p></article>')
     image = base64.b64encode((DATA / "pib-preview.jpg").read_bytes()).decode()
     return Template((APP / "front.html").read_text(encoding="utf8")).substitute(
         intro=intro, organizer=organizer, purpose=purpose, title=title, deck=deck, image=image, body=paragraphs, side=''.join(briefs[:3]),

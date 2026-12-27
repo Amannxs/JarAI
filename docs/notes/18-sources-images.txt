@@ -1,0 +1,34 @@
+JarAI | Stage 3 | Source passages aur images
+
+Saat stories ke headline aur sentences ko saved PIB passages se joda.
+Har sentence select karne par relevant original source text aur link
+dikhega. Yeh manual mapping hai. Human meaning check zaroori hai.
+
+Teen stories ke liye images dikh rahi hain. Nagpur training photo,
+pension portal programme photo aur education loan ka PIB infographic.
+Bachchon ki pehchan dikhane wali photo include nahi ki. Baaki teen
+stories ke liye suitable news photo confirm nahi hui. Unhe bina photo
+rakha hai. Public reuse rights abhi verify nahi hue. Yeh local draft hai.
+
+Run
+python3 app/passage_preview.py
+Pehle ke local editor.json, passage.json aur pib-preview.jpg chahiye.
+Extra 2355355.jpg aur 2355549.jpg local data folder mein chahiye.
+Source photos GitHub par nahi hain.
+
+Test
+Desktop 1152 aur mobile 390 width par 24 evidence controls test hue.
+24 original passage panels aur 3 images output mein check hui.
+Visual aur legal checks future mein bhi zaroori hain.
+
+Viva
+1. Har source link ko check kyun karna hai? Galat passage bhi jud sakta hai.
+2. Har news ko photo kyun nahi mili? Har source mein suitable photo nahi thi.
+3. Kya source credit se image use ki permission milti hai? Nahi.
+
+Khud karo
+Ek pension story sentence ka source kholkar meaning compare karo.
+
+Project summary so far
+Saat stories par original passages aur teen source visuals hain.
+Human review, image permissions aur automatic matching abhi baaki hain.
