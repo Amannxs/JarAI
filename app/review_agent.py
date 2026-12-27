@@ -9,7 +9,7 @@ def review(row, lang, record, english, ask, model):
     payload={'model':model,'max_tokens':1400,'temperature':0,'system':RULES,
              'messages':[{'role':'user','content':json.dumps({'target_language':{'en':'English','mr':'Marathi','hi':'Hindi','hinglish':'Hinglish'}[lang],'source_url':row['source'],
                 'date':row['date'],'evidence':record['evidence'],'english':english['draft'],
-                'target':record['draft']},ensure_ascii=False)}]}
+                'target':record['draft'],'fact_check':english.get('fact_check')},ensure_ascii=False)}]}
     for attempt in range(2):
         try:
             raw, usage = ask(payload)

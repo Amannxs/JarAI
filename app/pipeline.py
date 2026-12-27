@@ -188,6 +188,7 @@ def render(rows, language, folder, require_review=False):
     from playwright.sync_api import sync_playwright
     esc=html.escape
     cards=[]
+    included=[]
     for row in rows:
         record=row['editions'].get(language)
         if not record or (require_review and not record.get('review',{}).get('passed')): continue
@@ -201,6 +202,7 @@ def render(rows, language, folder, require_review=False):
         claims=''.join('<p>'+ ' '.join(esc(s['text'])+' <sup>['+esc(', '.join(s['evidence']))+']</sup>' for s in group)+'</p>' for group in paragraphs(d['sentences']))
         photo = row.get('image_data', '')
         image = '<img src="'+photo+'" alt="Source image"><small>Image: '+esc(row['publisher'])+'</small>' if photo else ''
+        included.append(row)
         cards.append('<article><small>'+esc(row['category'])+' · '+esc(row['region'])+' · '+esc(row['publisher'])+' · '+esc(row['date'])+'</small>'
                      '<h2>'+esc(d['headline']['text'])+'</h2><sup>['+esc(', '.join(d['headline']['evidence']))+']</sup>'+image+claims+'<a href="'+esc(row['source'],quote=True)+'">Source ↗</a>'
                      '<details><summary>Evidence</summary><ul>'+details+'</ul></details>'
@@ -245,8 +247,19 @@ def render(rows, language, folder, require_review=False):
                 if(a.scrollHeight>a.clientHeight) throw Error('Article exceeds print space')
             }
         }''')
-        page.pdf(path=str(folder/(language+'.pdf')),print_background=True,prefer_css_page_size=True)
+        pdfpath=folder/(language+'.pdf')
+        page.pdf(path=str(pdfpath),print_background=True,prefer_css_page_size=True)
         browser.close()
+    import fitz
+    with fitz.open(pdfpath) as pdf:
+        if len(pdf)!=count:
+            raise ValueError('Unexpected PDF page count')
+        for p in pdf:
+            if abs(p.rect.width-350*72/25.4)>1 or abs(p.rect.height-550*72/25.4)>1:
+                raise ValueError('Incorrect page size')
+        links={link.get('uri') for p in pdf for link in p.get_links()}
+        if not all(row['source'] in links for row in included):
+            raise ValueError('Missing source link in PDF')
     return True
 
 
