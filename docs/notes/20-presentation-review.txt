@@ -1,0 +1,50 @@
+JarAI | Phase-I presentation aur current progress
+
+Presentation ke slide 6 ka flow
+News sources -> collection aur preprocessing -> master agent ->
+ranking, editorial, fact-check aur translation agents ->
+FastAPI aur React/Next.js newspaper -> reader
+
+RAG knowledge base mein ChromaDB, format guide, style examples,
+article archive aur trusted sources diye hain. Slide 7 mein collection,
+classification, ranking, retrieval, editing, checking, translation
+aur layout ke eight modules hain.
+
+Aaj kya bana hai?
+Source checking script aur sample data analysis hai. Claude se ek
+Marathi draft generate hua hai. Local newspaper preview aur sentence
+par source passage dikhane ka demo hai. Local editor ek sentence
+approve/reject kar sakta hai.
+
+Kya baaki hai?
+Master agent, automatic collection-to-edition flow, reliable grouping,
+ranking, working retrieval knowledge base, independent claim checker,
+chaar language editions, complete editor desk aur connected publishing.
+Current preview hard-coded sample se banta hai. Isse full multi-agent
+RAG system ya tested accuracy ka claim nahi karna chahiye.
+
+Decisions
+Claude Haiku 4.5 draft writer hai. ChromaDB aur React/Next.js slides
+mein hain. Stage 2 mein SQLite, simple retrieval aur HTML/CSS ka
+prototype suggest hua. Final architecture guide aur team ko dikhana
+hai. Direct Python orchestration se roles banana sambhav hai. Agar
+vector database use hota hai toh source passages aur metadata search
+karne ka reason aur evaluation report karna chahiye.
+
+Slides 3 aur 9 automatic publishing aur fact-checking bolti hain.
+Team ke core goal ke hisaab se human approval aur source-supported
+wording clearly explain karo. Source se support milna source ke true
+hone ki guarantee nahi hai. Accuracy improvement experiment se measure
+hogi. NewsAPI free plan aur image reuse ki restrictions bhi check karo.
+
+Viva
+1. Master agent kya karega? Pipeline ke steps chalayega aur failure par
+   draft ko review ke liye rokega.
+2. RAG kya retrieve karega? Story se related dated source passages.
+3. Aaj ka preview full pipeline hai? Nahi. Ye manually selected sample
+   aur saved Claude output se banta hai.
+
+Project summary so far
+PPT ka text aur architecture labels review kiye. Slide ka visual
+render nahi hua kyunki LibreOffice available nahi hai. Original PPT
+badli nahi. Next module retrieval aur claim-level editor workflow hai.
