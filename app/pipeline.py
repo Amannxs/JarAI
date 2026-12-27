@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 from language_guard import ensure_language, matches
 from orchestrator import MasterOrchestrator
 from preprocess import process
+from ranking import rank
 from review_agent import review
 from credit_control import Requests, CallLimit
 from evidence_index import build as build_evidence_index, save as save_evidence_index, search as search_evidence_index
@@ -159,25 +160,6 @@ def _transport(payload):
     return raw, result['usage']
 
 
-def rank(rows):
-    # Interleave categories within each region and then interleave regions.
-    def diversify(region):
-        groups={}
-        for row in sorted((r for r in rows if r['region']==region),key=lambda r:r['date'],reverse=True):
-            groups.setdefault(row.get('category','General'),[]).append(row)
-        ordered=[]
-        while any(groups.values()):
-            for group in groups.values():
-                if group: ordered.append(group.pop(0))
-        return ordered
-    national=diversify('Maharashtra')
-    world=diversify('International')
-    result=[]
-    while national or world:
-        if national: result.append(national.pop(0))
-        if world: result.append(world.pop(0))
-    return result
-
 
 def category(row):
     text = row['title'].casefold()
@@ -309,10 +291,13 @@ def main():
     folder.mkdir(parents=True,exist_ok=False)
     rows,errors,audit=collect(args.hours,today=args.today,include_audit=True)
     for row in rows: row['category']=category(row)
-    rows=rank(rows)[:args.limit]
+    india=dt.timezone(dt.timedelta(hours=5,minutes=30))
+    ranked=rank(rows, today=dt.datetime.now(india).date())
+    ranking_audit=[{'id':r['id'], 'ranking':r['ranking'], 'selected':i<args.limit} for i,r in enumerate(ranked)]
+    rows=ranked[:args.limit]
     evidence_index=build_evidence_index(rows)
     index_hash=save_evidence_index(evidence_index,folder/'evidence-index.json')
-    report={'evidence_index':{'file':'evidence-index.json','sha256':index_hash,'version':evidence_index['version']},'collected':len(rows),'preprocessing':audit,'source_errors':errors,'model':MODEL,'paid':args.spend,'stories':rows}
+    report={'ranking':ranking_audit,'evidence_index':{'file':'evidence-index.json','sha256':index_hash,'version':evidence_index['version']},'collected':len(rows),'preprocessing':audit,'source_errors':errors,'model':MODEL,'paid':args.spend,'stories':rows}
     for row in rows:
         row['editions']={}
     for row in rows:
