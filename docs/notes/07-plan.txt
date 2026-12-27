@@ -30,10 +30,10 @@ Reader selects sentence -> show permitted original lines, date and link
 
 Kaunse tools aur kyun?
 Python + direct Anthropic API mein agent decisions log karna aasaan hai.
-Free planning loop ke bajay ek retry rakho. Claude Haiku 4.5 ko pehla
-draft aur Sonnet 4.6 ko language review ke liye try karo. Dono models
-same vendor ke hain. Human judgement ki zaroorat rahegi. Team ratings
-ke baad choice final karo. Translation shared claims se karo, chaar
+Ek retry rakho. Pehla draft Claude Haiku 4.5 likhega. Sonnet 4.6 ko
+language review ke liye test kar sakte hain. Dono same vendor ke hain.
+Human review zaroori hai. Faisle ke liye 08-writer.txt dekho.
+Translation shared claims se karo, chaar
 independent drafts mein facts badal sakte hain.
 SQLite single laptop par chalega. PostgreSQL tab jab multiple editors
 ek saath changes karenge. Small collection mein Python word matching

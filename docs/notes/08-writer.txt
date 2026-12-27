@@ -1,0 +1,22 @@
+JarAI | Stage 2 | Writer ka faisla
+
+Pehla draft Claude Haiku 4.5 likhega.
+Model ID claude-haiku-4-5-20251001
+
+Viva mein sawaal
+Haiku kyun chuna?
+10 Marathi notes ke ek batch mein Haiku ne 7.91 seconds liye aur
+estimated cost $0.005981 thi. Sonnet ne 12.08 seconds liye aur
+estimated cost $0.017718 thi. $5 ke budget mein Haiku se verification
+aur experiments ke liye zyada paisa bachega.
+
+Kya A ki preference se Haiku ki Marathi behtar sabit hui?
+A mein 5 baar Haiku aur 5 baar Sonnet tha. Team ko detail pasand hai.
+Marathi quality ki independent ratings abhi baaki hain.
+
+Draft mein jagah, tareekh aur background tabhi jodo jab unka source
+ho. Har factual sentence ka evidence editor ko dikhana hai.
+
+Project summary so far
+Writer final hai. Review model ka test aur poori edition ka kharcha
+baaki hai. Agla module Marathi draft aur uske source links ka demo hai.
