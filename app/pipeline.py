@@ -383,7 +383,10 @@ def main():
     report={'paid':args.spend,'stories':[], 'source_errors':[], 'model':MODEL, 'run_status':'incomplete'}
     try:
         progress.update("collection")
-        rows,errors,audit=collect(args.hours,today=args.today,include_audit=True,include_private=not args.exclude_private_sources,include_official=args.official)
+        rows,feed_warnings,audit=collect(args.hours,today=args.today,include_audit=True,include_private=not args.exclude_private_sources,include_official=args.official)
+        # A failed feed cannot invalidate unrelated, independently reviewed stories.
+        report['feed_warnings']=feed_warnings
+        errors=[]
         progress.update("ranking", collected=len(rows))
         for row in rows: row['category']=category(row)
         india=dt.timezone(dt.timedelta(hours=5,minutes=30))

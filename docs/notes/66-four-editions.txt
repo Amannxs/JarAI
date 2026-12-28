@@ -1,0 +1,24 @@
+JarAI | 28 December 2026 | Local dashboard test
+
+Dashboard se ek paid job start ki. Local worker ne 308 records filter kiye.
+E5 aur FAISS ne 1095 passages index kiye. Ranking ke baad 48 stories aur
+12 replacements try hue. 51 English drafts ka source check pass hua.
+Review ke baad 37 English stories bachi. Inhi se Hindi, Marathi aur
+Hinglish bani. Har edition mein wahi 37 stories, 20 photos wali stories
+aur 8 pages the. Koi translation gap nahi tha. 69 blocked translation
+events un 23 English candidates ke the jo master mein include nahi hue.
+
+Claude Haiku 5.5 ko 476 requests gayi aur 22 responses cache se mile.
+Exact bill Anthropic Console mein milega. 13 official reference articles
+mein se koi direct match nahi mila. Ek story ko doosra possible source mila.
+Human review abhi baaki hai.
+
+Browser mein login, chaar language switches, PDF downloads aur logout check
+kiye. Offline audit ke liye python scripts/check_editions.py RUN_FOLDER chalao.
+Yeh layout IDs, page count, links aur photo counts check karta hai.
+
+Free test mein PIB unavailable tha. Ab feed warning dashboard aur note mein
+alag dikhegi. Processing errors ab bhi run ko rok sakti hain. Reviewer ko
+bataya ki short headline mein doosri detail chhootne se agar meaning same
+hai toh reject na kare. Dono changes paid job start hone ke baad hue.
+Naye reviewer ka paid retest nahi hua. Hosting aur scheduling abhi off hain.

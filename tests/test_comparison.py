@@ -72,7 +72,7 @@ class ComparisonTests(unittest.TestCase):
         reference=dict(self.b,title='Bank statement',fragments=self.a['fragments'],region='National')
         primary=dict(self.a,title='Bank statement',region='National')
         with tempfile.TemporaryDirectory() as folder, patch.object(
-                pipeline,'collect',return_value=([reference,primary],[],{})), patch.object(
+                pipeline,'collect',return_value=([reference,primary],["PIB: HTTPError"],{})), patch.object(
                 sys,'argv',['pipeline','--official','--output',folder]), patch.object(
                 pipeline,'ask',side_effect=AssertionError):
             pipeline.main()
@@ -81,6 +81,9 @@ class ComparisonTests(unittest.TestCase):
             self.assertEqual([s['id'] for s in manifest['stories']],['a'])
             self.assertEqual(manifest['comparison']['with_official_candidates'],1)
             self.assertEqual(manifest['requests']['sent'],0)
+            self.assertEqual(manifest['run_status'],'collection_complete')
+            self.assertEqual(manifest['feed_warnings'],['PIB: HTTPError'])
+            self.assertIn('PIB: HTTPError',(run/'orchestrator-note.txt').read_text())
         get=Mock(side_effect=[OSError('network'),b'<rss><channel/></rss>'])
         with patch.dict(sources.FEEDS,{'RBI':'https://www.rbi.org.in/feed'},clear=True):
             _,audit=sources.collect(get,pipeline.normalize)

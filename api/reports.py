@@ -82,7 +82,7 @@ def detail(request: Request, run: str):
     return dict(stories=stories, agents=events, missing=gaps(report),
                 collected=report.get("preprocessing",{}).get("counts",{}).get("accepted"),
                 requests=report.get("requests",{}), model=report.get("model"),
-                errors=report.get("source_errors",[]), pages=report.get("pages",{}),
+                feed_warnings=report.get("feed_warnings",[]), errors=report.get("source_errors",[]), pages=report.get("pages",{}),
                 included=report.get("included",{}), status=report["run_status"],
                 pdf=[l for l in LANGS if (root/run/(l+".pdf")).is_file()],
                 note=note.read_text() if note.is_file() and not note.is_symlink() else "")

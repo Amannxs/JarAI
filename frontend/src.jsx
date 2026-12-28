@@ -522,6 +522,13 @@ function App() {
             </section>
           </>
         )}
+        {data && tab !== 4 && data.feed_warnings?.length > 0 && (
+          <section>
+            <h2>Unavailable feeds</h2>
+            <p>Coverage may be limited. Other feeds were processed.</p>
+            {data.feed_warnings.map((warning, i) => <p key={i}>{warning}</p>)}
+          </section>
+        )}
         {data && tab !== 4 && data.errors.length > 0 && (
           <section>
             <h3>Run issues</h3>

@@ -61,6 +61,8 @@ def make_note(report):
     else:
         lines.append('PDFs: not generated in this run.')
     lines.append(f"Model requests sent: {req.get('sent',0)}. Cached responses reused: {req.get('reused',0)}. Request cap: {req.get('limit',0)}.")
+    for warning in report.get('feed_warnings',[]):
+        lines.append('Feed unavailable - '+warning)
     errors=report.get('source_errors',[])
     lines.append(f'Collection aur processing errors: {len(errors)}. Review issues ke details manifest.json mein hain.')
     if report.get('fatal_error'): lines.append('Run stopped: '+report['fatal_error'])
