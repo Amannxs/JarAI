@@ -1,0 +1,294 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0 auto;
+  padding: 0 4%;
+  max-width: 1460px;
+  background: #fcfaf5;
+  color: #1e211f;
+  font:
+    16px Georgia,
+    "Times New Roman",
+    serif;
+}
+header,
+.line,
+footer,
+article small,
+button,
+select,
+input {
+  font:
+    600 13px Arial,
+    sans-serif;
+}
+.toolbar,
+.actions,
+.mast,
+nav,
+.line,
+footer,
+#languages,
+#categories,
+#pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+.toolbar {
+  padding: 12px 0;
+  border-bottom: 1px solid #a4a6a0;
+}
+button,
+select,
+input {
+  color: inherit;
+  background: none;
+  cursor: pointer;
+  border: 0;
+  padding: 7px 3px;
+}
+button:hover,
+a:hover,
+button.on,
+span,
+a {
+  color: #a43321;
+}
+button.on {
+  box-shadow: inset 0 -2px #a43321;
+}
+#print {
+  background: #222824;
+  color: white;
+  padding: 10px 15px;
+  border-radius: 3px;
+}
+#size {
+  font-size: 19px;
+}
+.mast {
+  padding: 15px 0;
+}
+.mast div {
+  width: 29%;
+}
+.mast small,
+.mast label {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #95331f;
+}
+.mast small {
+  margin-top: 7px;
+}
+.right {
+  text-align: right;
+}
+select {
+  max-width: 100%;
+}
+h1 {
+  font: bold clamp(66px, 8vw, 115px)/1 Georgia;
+  margin: 0;
+  letter-spacing: -0.08em;
+  padding-right: 0.08em;
+}
+nav {
+  border-top: 4px double;
+  border-bottom: 1px solid;
+  padding: 6px 0;
+}
+#categories,
+#languages,
+#pager {
+  justify-content: start;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+input {
+  border: 1px solid #c9c7bc;
+  padding: 9px 12px;
+  font-weight: 400;
+  width: 160px;
+  cursor: text;
+}
+.line {
+  margin: 18px 0;
+}
+h2 {
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+#pager {
+  gap: 5px;
+}
+#pager button {
+  padding: 7px 11px;
+  border: 1px solid #d5d0c7;
+}
+#pager .on {
+  background: #993322;
+  color: white;
+}
+#stories {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 26px;
+}
+article {
+  min-width: 0;
+  border-top: 1px solid #565953;
+  padding-top: 14px;
+  overflow-wrap: anywhere;
+}
+article:first-child {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+article:nth-child(2),
+article:first-child {
+  border-top: 3px solid;
+}
+article small {
+  color: #973725;
+  letter-spacing: 1.2px;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+article h3 {
+  font-size: 1.8em;
+  line-height: 1.09;
+  letter-spacing: -0.025em;
+  margin: 10px 0 14px;
+  text-wrap: balance;
+}
+article:first-child h3 {
+  font-size: clamp(36px, 4.3vw, 68px);
+}
+img {
+  width: 100%;
+  max-height: 450px;
+  object-fit: contain;
+  display: block;
+  background: #eeeae0;
+  margin: 10px 0;
+}
+article div {
+  font: 12px Arial;
+  color: #585956;
+  margin: 12px 0;
+}
+p {
+  margin: 0 0 10px;
+  line-height: 1.5;
+  font-size: 1.08em;
+}
+article:first-child .copy {
+  columns: 2;
+  column-gap: 23px;
+}
+:lang(hi) h3,
+:lang(mr) h3 {
+  line-height: 1.32;
+  letter-spacing: 0;
+}
+.large #stories {
+  font-size: 20px;
+}
+footer {
+  margin: 42px 0 20px;
+  border-top: 4px double;
+  padding-top: 15px;
+}
+@media (max-width: 850px) {
+  #stories {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .toolbar,
+  #languages,
+  .actions {
+    gap: 8px;
+  }
+  nav {
+    flex-wrap: wrap;
+  }
+  #categories {
+    width: 100%;
+  }
+  input {
+    width: 100%;
+  }
+  .mast div {
+    width: 32%;
+  }
+}
+@media (max-width: 620px) {
+  .mast,
+  .toolbar {
+    flex-wrap: wrap;
+  }
+  .mast h1 {
+    order: -1;
+    width: 100%;
+    text-align: center;
+  }
+  .mast div {
+    width: 47%;
+    font-size: 11px;
+  }
+  .toolbar {
+    justify-content: center;
+  }
+  #stories {
+    display: block;
+  }
+  article {
+    margin-bottom: 25px;
+  }
+  article:first-child .copy {
+    columns: 1;
+  }
+  .line {
+    flex-wrap: wrap;
+  }
+  #languages {
+    gap: 12px;
+  }
+  #pager {
+    max-width: 100%;
+  }
+}
+@media print {
+  .toolbar,
+  nav,
+  #pager,
+  footer,
+  .right {
+    display: none;
+  }
+  body {
+    padding: 0;
+    background: white;
+  }
+  .mast {
+    justify-content: start;
+  }
+  #stories {
+    display: block;
+  }
+  article {
+    break-inside: avoid;
+  }
+  article:first-child h3 {
+    font-size: 32px;
+  }
+  img {
+    max-height: 250px;
+  }
+}

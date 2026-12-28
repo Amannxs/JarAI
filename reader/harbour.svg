@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 470">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#e98d62"/><stop offset="1" stop-color="#ffdf9b"/></linearGradient>
+<linearGradient id="water" x2="0" y2="1"><stop stop-color="#65a7a3"/><stop offset="1" stop-color="#13495b"/></linearGradient>
+<pattern id="windows" width="24" height="25" patternUnits="userSpaceOnUse"><path fill="#18394a" d="M0 0h19v19H0z"/></pattern>
+<filter id="paper"><feTurbulence baseFrequency=".58" numOctaves="3" stitchTiles="stitch"/></filter>
+</defs>
+<path fill="url(#sky)" d="M0 0h900v288H0z"/>
+<circle fill="#fff3c2" cx="612" cy="164" r="108"/>
+<path fill="#efad77" d="M0 110h350l-75 7H0M900 98H652l146-8h102M435 178h370l-230 7z"/>
+<path fill="#bb7966" d="M0 211l93-32 91 9 113-46 64 20 51 36 111 9 80-10 42 11 129-59 126 32v120H0z"/>
+<path fill="#45606a" d="M0 290V133h35v-22h29v33h18V74h38v121h16v-92h42v63h32v-37h18v74h34v-20h83v32h50v-48h34v69h44v-22h40v33h176v-44h42v-56h22v64h32v-98h48v91h31v-60h46v152z"/>
+<g fill="none" stroke="#193b46" stroke-width="3"><path d="M-10 230Q120 231 257 86Q365 235 555 239M257 69v196M250 84v179" stroke-width="6"/><path d="M0 243h624M130 194v48m30-66v66m30-89v90m30-119v117m66-117v117m30-90v91m30-68v68m30-53v54m30-39v39m30-30v31"/></g>
+<path d="M0 250h900v220H0z" fill="url(#water)"/>
+<path fill="#ffda90" d="M486 255h243l-170 12 165 8-144 5 96 10-160 5 173 5-91 9-124-2 112-14-73-9 46-11zM610 332h126l-190 14zM648 365h-75l-49 8z"/>
+<g stroke="#142f3a" stroke-width="4" fill="none"><path d="M376 70q16-5 25 12 6-17 25-18m24 29q12-4 19 9 3-10 16-14m-180-49q14 1 19 11 4-10 16-11"/></g>
+<path fill="#afdad0" d="M0 370l190-22 150 22 380 6-302 12L0 381z"/>
+<g transform="translate(206 256)"><path fill="#173341" d="M9 76h479l-58 46H45zM95 14h258l-21-19H110z"/><path fill="#fff0c5" d="M53 79V31h64V12h218l47 19h33l24 48z"/><path fill="url(#windows)" d="M70 49h343v21H70zM125 17h200v17H125z"/><path fill="#c54628" d="M42 73h414v10H42zM85 37h327v6H85zM197-34h48v32h-48z"/><path stroke="#142f3a" stroke-width="5" d="M293-45V0M282-31h22"/><text x="363" y="101" font-family="serif" font-size="12" fill="white">BAY 01</text></g>
+<path fill="#102e3e" d="M0 415l212-10-183 21 300 3-329 23zM900 342l-107 21 107-4zM900 387l-285 35 285-14zM310 397l177 6 79-11zM307 463l315-23 92 6z"/>
+<path filter="url(#paper)" opacity=".19" d="M0 0h900v470H0z"/>
+</svg>

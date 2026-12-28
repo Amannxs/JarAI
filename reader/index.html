@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>JarAI • The Daily Edition</title>
+    <link rel="stylesheet" href="./paper.css" />
+  </head>
+  <body>
+    <header>
+      <div class="toolbar">
+        <div id="languages"></div>
+        <div class="actions">
+          <button id="size" aria-label="Toggle larger type">Aᴀ</button
+          ><button id="print">Print / PDF</button>
+        </div>
+      </div>
+      <div class="mast">
+        <div><strong id="date"></strong><small id="label"></small></div>
+        <h1>Jar<span>AI</span></h1>
+        <div class="right">
+          <label for="archive">Edition archive</label
+          ><select id="archive"></select>
+        </div>
+      </div>
+      <nav>
+        <div id="categories"></div>
+        <input
+          type="search"
+          id="query"
+          placeholder="Search stories"
+          aria-label="Search stories"
+        />
+      </nav>
+    </header>
+    <main>
+      <div class="line">
+        <h2 id="section">Loading edition…</h2>
+        <div id="pager"></div>
+      </div>
+      <div id="stories"></div>
+    </main>
+    <footer>
+      JarAI &nbsp; / &nbsp; Student newsroom
+      <a href="#languages">Back to top ↑</a>
+    </footer>
+    <script src="./sample.js"></script>
+    <script src="./reader.js"></script>
+  </body>
+</html>

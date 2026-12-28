@@ -106,6 +106,7 @@ def create_app(root: Path):
     app.state.runs = root
     app.include_router(reports)
     dist = Path(__file__).resolve().parents[1]/"frontend/dist"
+    app.mount("/reader", StaticFiles(directory=Path(__file__).resolve().parents[1]/"reader", html=True))
     app.mount("/admin-assets", StaticFiles(directory=dist, check_dir=False))
 
     def load(run):
