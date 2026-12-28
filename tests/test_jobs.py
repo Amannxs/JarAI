@@ -92,3 +92,17 @@ class JobsTests(unittest.TestCase):
                 jobs.run_one()
             self.assertEqual(jobs.rows(job['id'])['status'],'complete')
             self.assertEqual(json.loads(source.read_text()),report)
+
+    def test_daily_schedule_uses_india_date_and_never_spends(self):
+        from datetime import datetime, timezone, timedelta
+        with tempfile.TemporaryDirectory() as tmp, patch.object(jobs,'DB',Path(tmp)/'jobs.sqlite'):
+            now=datetime(2026,12,28,19,0,tzinfo=timezone.utc)
+            self.assertIsNone(jobs.schedule_collection('',now))
+            self.assertIsNone(jobs.schedule_collection('00:31',now))
+            first=jobs.schedule_collection('00:30',now)
+            self.assertEqual(first['request_key'],'daily-2026-12-29')
+            self.assertEqual((first['mode'],first['max_calls']),('collect',0))
+            with jobs.connect() as db:
+                db.execute("UPDATE jobs SET status='collection_complete'")
+            self.assertEqual(jobs.schedule_collection('00:30',now)['id'],first['id'])
+            self.assertNotEqual(jobs.schedule_collection('00:30',now+timedelta(days=1))['id'],first['id'])

@@ -1,6 +1,6 @@
 # JarAI
 
-JarAI builds source-linked English, Hindi, Marathi and Hinglish newspaper drafts for a private student demo. The current implementation runs from the command line. FastAPI serves saved editions and a local admin console. The React admin dashboard is available locally. The standalone reader UI is planned.
+JarAI builds source-linked English, Hindi, Marathi and Hinglish newspaper drafts for a private student demo. The current implementation runs from the command line. FastAPI serves saved editions and a local admin console. The React admin dashboard is available locally. The reader supports four languages.
 
 [Hinglish folder guide](docs/notes/58-folder-guide.txt)
 
@@ -24,7 +24,7 @@ python app/semantic.py --setup
 
 ## Run the pipeline
 
-`scripts/daily_edition.sh` collects today's feeds using India time, prepares evidence and ranks candidates without Claude calls. It enables semantic retrieval when the local model files exist. Feed availability varies. The script requires an external scheduler for unattended daily use.
+`scripts/daily_edition.sh` collects today's feeds using India time, prepares evidence and ranks candidates without Claude calls. It enables semantic retrieval when the local model files exist. Feed availability varies. The worker can schedule free daily collection. Paid runs require a separate explicit action.
 
 For paid generation, set `ANTHROPIC_API_KEY` in the environment and run `scripts/daily_edition.sh --spend`. The defaults are 48 candidates, up to 12 replacements and 900 requests including retries. This limit counts requests, not dollars. The optional `--unlimited-calls` removes the request limit.
 
@@ -55,7 +55,7 @@ Open http://127.0.0.1:8000/docs for interactive examples. The default folder is 
 - GET `/api/v1/editions/{run}/images/{story_id}` serves the saved JPEG.
 - GET `/api/v1/editions/{run}/{lang}/pdf` downloads the saved PDF.
 
-The API uses the manifest and all four layout files. Missing PDFs or photos can have null links. Invalid languages return 422. Unknown or unavailable resources return 404. This local preview exposes machine-reviewed drafts without login. Keep it on loopback until access controls and editorial publication approval are implemented.
+The API uses the manifest and all four layout files. Missing PDFs or photos can have null links. Invalid languages return 422. Unknown or unavailable resources return 404. Sign in to the admin console before opening private editions. Anonymous requests return 401.
 
 ## Local admin dashboard
 
@@ -73,7 +73,7 @@ Overview shows all selected candidates, including replacements. Edition counts r
 
 With the virtual environment active, run `python -m api.auth` to create an admin or reset its password. A reset revokes existing sessions. Use at least 12 characters. There are no default credentials.
 
-Start `python -m uvicorn api.main:app --host 127.0.0.1 --port 8000` and run `python -m api.jobs` in another terminal on the same Linux host. Open http://127.0.0.1:8000/api/v1/admin. Both processes must share the SQLite file (`JARAI_JOBS_DB`, default `data/jobs.sqlite3`) and the same `JARAI_RUNS_DIR`. Only the worker needs the Anthropic key. Keep the local demo private. Reader routes still serve machine-reviewed drafts without login.
+Start `python -m uvicorn api.main:app --host 127.0.0.1 --port 8000` and run `python -m api.jobs` in another terminal on the same Linux host. Open http://127.0.0.1:8000/api/v1/admin. Both processes must share the SQLite file (`JARAI_JOBS_DB`, default `data/jobs.sqlite3`) and the same `JARAI_RUNS_DIR`. Only the worker needs the Anthropic key. Keep the local demo private. The reader uses the same admin session.
 
 The console polls active jobs every two seconds. Collection is free. Paid generation requires explicit confirmation and uses the daily script with at most 900 requests. This is a request count, not a billing estimate. The active job shows the latest agent event and review counts. Request counts update at pipeline checkpoints. The worker records partial results in the run folder. A restarted worker marks interrupted jobs and does not replay them automatically.
 
@@ -86,3 +86,23 @@ POST `/runs` with a unique request_key for free collection. Paid requests also r
 [Open the four-language GitHub Pages demo](https://amannxs.github.io/JarAI/). The gh-pages branch contains a static snapshot of reader/ with fictional stories. Changes on main require a separate update to that branch.
 
 For saved private drafts, start FastAPI and open http://127.0.0.1:8000/reader/ to use the edition archive, sources and PDF downloads.
+
+## Single-host Docker deployment
+
+Use Docker Compose v2 on a Linux host. From the repository root:
+
+```sh
+docker compose build
+docker compose up -d --wait
+docker compose exec api python -m api.auth
+docker compose ps
+python3 scripts/check_deployment.py
+```
+
+Open http://127.0.0.1:8780/api/v1/admin and choose **Open reader** after signing in. The health probe is at /healthz. For remote private access use an SSH tunnel to the host's loopback port. Port 8780 is bound to loopback only.
+
+The API and worker share the named editions volume for accounts, jobs, cache and output. Existing local data is not copied into the image. To install optional E5 model files into the volume, run `docker compose exec worker python app/semantic.py --setup`. The worker uses lexical retrieval until setup completes.
+
+Set `JARAI_COLLECT_IST=06:00` in an ignored .env file and apply with `docker compose up -d` to enable daily free collection at 06:00 India time. A delayed start after that time queues today's job once. An active job delays scheduling. Remove the setting to disable scheduling. The worker must be online. Automatic collection does not produce paid editions.
+
+Paid runs require an explicit admin action and a worker key. For Compose only, supply `JARAI_WORKER_KEY` securely to the worker via the host environment. Keep credentials out of Git. Run `docker compose down` to stop without deleting the named volume. Back up the volume before moving machines.

@@ -1,0 +1,33 @@
+JarAI Phase 5 | Private backend aur daily collection
+
+Docker Compose se do services chalti hain. API dashboard, login aur reader
+sambhalti hai. Worker news collect karta hai aur approved paid jobs chalata hai.
+Dono ek hi volume mein accounts, job history aur editions save karte hain.
+Pehle se saved laptop ki editions is volume mein automatically copy nahi hoti.
+
+Start karne ke liye project folder mein ye commands chalao
+docker compose build
+docker compose up -d --wait
+docker compose exec api python -m api.auth
+python3 scripts/check_deployment.py
+
+http://127.0.0.1:8780/api/v1/admin par login karo aur Open reader chuno.
+Private news, photos aur PDFs ke liye login chahiye. Public GitHub Pages par
+abhi bhi sirf fictional demo hai.
+
+Daily free collection default mein band hai. Subah 6 baje ke liye .env mein
+JARAI_COLLECT_IST=06:00 likhkar docker compose up -d chalao. Worker online
+hona chahiye. Usi din late start hua toh ek baar collection hoga. Restart se
+usi din ka scheduled job repeat nahi hoga. Paid edition ke liye alag se
+worker key aur admin confirmation chahiye. Key GitHub par kabhi upload mat karo.
+
+Stop karne ke liye docker compose down chalao. Volume delete mat karna.
+
+Test result
+92 tests pass hue. Free collection mein 278 records mile aur 48 select hue.
+12 reference articles mile, lekin kisi selected story ke liye comparison
+match nahi mila. Ye 48 candidates hain, fact-checked stories nahi.
+API restart ke baad job history aur session dono mile. Claude calls zero.
+Cloud disk limit ki wajah se collection test lightweight worker par hua.
+Full worker mein RAG imports aur sample PDF alag test kiye. Full Compose
+stack par paid edition abhi verify nahi hui. Test services stop kar di hain.

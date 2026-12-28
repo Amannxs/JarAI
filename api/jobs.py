@@ -1,5 +1,7 @@
 """SQLite-backed queue for collection and generation on a single worker host."""
 import json
+import re
+from datetime import datetime, timedelta, timezone
 import os
 import sqlite3
 import subprocess
@@ -107,6 +109,24 @@ def run_one(lock_fd=None):
     return True
 
 
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def schedule_collection(at, now=None):
+    """Queue today's free run once, including after a same-day restart."""
+    if not at:
+        return None
+    if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", at):
+        raise ValueError("JARAI_COLLECT_IST must use HH:MM")
+    local = (now or datetime.now(IST)).astimezone(IST)
+    if local.strftime("%H:%M") < at:
+        return None
+    try:
+        return submit("daily-" + local.date().isoformat())
+    except RuntimeError:
+        return None  # Retry after the active job finishes.
+
+
 def main():
     # An exclusive host lock prevents a second worker from resetting live jobs.
     import fcntl
@@ -114,7 +134,11 @@ def main():
     with open(str(DB)+'.worker.lock','w') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         with connect() as c:c.execute("UPDATE jobs SET status='interrupted' WHERE status='running'")
+        next_check = 0
         while True:
+            if time.monotonic() >= next_check:
+                schedule_collection(os.getenv("JARAI_COLLECT_IST"))
+                next_check = time.monotonic() + 30
             if not run_one(lock.fileno()):time.sleep(2)
 
 

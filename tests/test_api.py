@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from api.auth import authorize
 
 from fastapi.testclient import TestClient
 from api.main import create_app, LANGS, PREFIX
@@ -13,7 +14,9 @@ class ReaderTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.folder = Path(tmp.name) / "demo"
         self.folder.mkdir()
-        self.client = TestClient(create_app(self.folder.parent))
+        self.app = create_app(self.folder.parent)
+        self.app.dependency_overrides[authorize] = lambda: "tester"
+        self.client = TestClient(self.app)
         self.url = PREFIX + "/demo"
         records = {l: {"draft": {"headline": {"text": l}, "sentences": [{"text": "News."}]},
                        "review": {"passed": True}, "fact_check": {"all_supported": True}} for l in LANGS}
@@ -54,3 +57,11 @@ class ReaderTests(unittest.TestCase):
         self.assertEqual(len(self.client.get(PREFIX).json()), 1)
         (self.folder / "hi-layout.json").write_text('[{"layout":[{"story_id":"hidden"}]}]')
         self.assertEqual(self.client.get(PREFIX).json(), [])
+
+    def test_anonymous_reader_cannot_access_drafts(self):
+        self.app.dependency_overrides.clear()
+        for path in (PREFIX, self.url+"/en", self.url+"/en/pdf", self.url+"/images/a"):
+            response = self.client.get(path)
+            self.assertEqual(response.status_code,401)
+            self.assertIn("no-store", response.headers["cache-control"])
+        self.assertEqual(self.client.get("/healthz").status_code,200)

@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal, get_args
 
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import Depends, FastAPI, HTTPException, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
@@ -98,7 +98,7 @@ def create_app(root: Path):
     app = FastAPI(title="JarAI private reader", version="1.0")
     root = root.resolve()
     from api.admin import router
-    from api.auth import router as auth_router
+    from api.auth import authorize, router as auth_router
     app.include_router(auth_router)
     app.include_router(router)
     from api.reports import router as reports
@@ -108,6 +108,17 @@ def create_app(root: Path):
     dist = Path(__file__).resolve().parents[1]/"frontend/dist"
     app.mount("/reader", StaticFiles(directory=Path(__file__).resolve().parents[1]/"reader", html=True))
     app.mount("/admin-assets", StaticFiles(directory=dist, check_dir=False))
+
+    @app.get("/healthz")
+    def health():
+        return {"status":"ok"}
+
+    @app.middleware("http")
+    async def private_cache(request, call_next):
+        response = await call_next(request)
+        if request.url.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "private, no-store"
+        return response
 
     def load(run):
         folder = root / run
@@ -121,7 +132,7 @@ def create_app(root: Path):
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             raise HTTPException(404, "Edition unavailable") from None
 
-    @app.get(PREFIX)
+    @app.get(PREFIX, dependencies=[Depends(authorize)])
     def editions() -> list[Summary]:
         results = []
         for path in root.glob("*/manifest.json"):
@@ -131,7 +142,7 @@ def create_app(root: Path):
                 continue
         return sorted(results, key=lambda item: (item.dates, item.id), reverse=True)
 
-    @app.get(PREFIX + "/{run}/images/{story_id}")
+    @app.get(PREFIX + "/{run}/images/{story_id}", dependencies=[Depends(authorize)])
     def image(run: str, story_id: str):
         row = load(run)[2].get(story_id, {})
         raw = row.get("image_data", "")
@@ -144,7 +155,7 @@ def create_app(root: Path):
                 pass
         raise HTTPException(404, "Photo unavailable")
 
-    @app.get(PREFIX + "/{run}/{lang}")
+    @app.get(PREFIX + "/{run}/{lang}", dependencies=[Depends(authorize)])
     def edition(run: str, lang: Language) -> Edition:
         summary, pages, rows = load(run)
         pdf = root / run / f"{lang}.pdf"
@@ -153,7 +164,7 @@ def create_app(root: Path):
                               for i, keys in enumerate(pages, 1)],
                        pdf_url=f"{PREFIX}/{run}/{lang}/pdf" if pdf.is_file() and not pdf.is_symlink() else None)
 
-    @app.get(PREFIX + "/{run}/{lang}/pdf", response_class=FileResponse)
+    @app.get(PREFIX + "/{run}/{lang}/pdf", response_class=FileResponse, dependencies=[Depends(authorize)])
     def download(run: str, lang: Language):
         load(run)
         pdf = root / run / f"{lang}.pdf"

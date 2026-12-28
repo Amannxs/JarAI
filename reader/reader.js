@@ -31,6 +31,7 @@ function reset() {
 }
 async function get(url) {
   const r = await fetch(url);
+  if (r.status === 401) location.replace("/api/v1/admin");
   if (!r.ok) throw Error();
   return r.json();
 }

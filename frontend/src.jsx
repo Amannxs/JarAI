@@ -293,6 +293,9 @@ function App() {
               </button>
             );
           })}
+          <button onClick={() => location.assign("/reader/")}>
+            <Newspaper /> Open reader
+          </button>
         </nav>
         <button
           className="logout"
