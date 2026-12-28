@@ -39,3 +39,13 @@ class RankingTests(unittest.TestCase):
         data=[story('b','Water supply plan'),story('a','Water supply plan')]
         self.assertEqual([r['id'] for r in rank(data)],[r['id'] for r in rank(list(reversed(data)))])
         self.assertNotIn('ranking',data[0])
+
+    def test_category_reserves_and_short_supply(self):
+        from ranking import balance_selection
+        rows=[story(str(i),'News',category='General') for i in range(40)]
+        rows += [story('sports','Match',category='Sports'),story('tech','AI',category='Technology'),
+                 story('world','News abroad',region='International')]
+        result,audit=balance_selection(rows,12)
+        self.assertTrue({'sports','tech','world'} <= {r['id'] for r in result[:12]})
+        self.assertEqual(audit['selected_categories']['Sports'],1)
+        self.assertEqual(len({r['id'] for r in result}),len(rows))

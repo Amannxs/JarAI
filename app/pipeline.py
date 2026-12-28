@@ -26,7 +26,7 @@ from preprocess import process
 import private_feeds
 import comparison
 import official_sources
-from ranking import rank, matching
+from ranking import rank, matching, balance_selection
 from edition_plan import unique_reports, MIN_PAGES, MAX_PAGES
 from review_agent import review
 from credit_control import Requests, CallLimit
@@ -177,6 +177,9 @@ def _transport(payload):
 
 def category(row):
     text = row['title'].casefold()
+    hints={'sports':'Sports','business':'Economy','entertainment':'Entertainment','lifestyle':'Lifestyle'}
+    if row.get('feed_category') in hints:
+        return hints[row['feed_category']]
     categories = {
         'Technology': ('technology','tech','ai','software','तंत्रज्ञान','तकनीक'),
         'Health': ('health','hospital','आरोग्य','रुग्णालय','स्वास्थ्य'),
@@ -187,7 +190,6 @@ def category(row):
     }
     for name, words in categories.items():
         if any(matching(text,word) for word in words): return name
-    hints={'sports':'Sports','business':'Economy','entertainment':'Entertainment','lifestyle':'Lifestyle'}
     return hints.get(row.get('feed_category'),'World' if row['region']=='International' else 'General')
 
 
@@ -395,6 +397,7 @@ def main():
             report['semantic']={k:info[k] for k in ('stories','passages','candidates')}
             report['semantic']['events_file']='events.json'
         ranked,report['duplicate_reports']=unique_reports(ranked)
+        ranked,report['category_coverage']=balance_selection(ranked,args.limit)
         ranking_audit=[{'id':r['id'], 'ranking':r['ranking'], 'selected':i<args.limit} for i,r in enumerate(ranked)]
         rows=ranked[:args.limit]
         links=comparison.matches(evidence_index,info['events'])

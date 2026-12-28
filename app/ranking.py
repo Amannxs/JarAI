@@ -69,3 +69,27 @@ def rank(rows, today=None, page_size=6):
             best['ranking']['page_candidate']=(len(output)//page_size)+1
             output.append(best)
     return output
+
+
+def balance_selection(ranked, limit):
+    """Reserve modest coverage where available, then fill by overall rank."""
+    targets={'Sports':4,'Economy':4,'Technology':3,'Entertainment':2,'Lifestyle':2}
+    selected=set()
+    for category, desired in targets.items():
+        count=min(desired,max(1,limit//12))
+        selected.update(r['id'] for r in [x for x in ranked if x.get('category')==category][:count])
+    for region in ('Maharashtra','National','International'):
+        count=min(4,max(1,limit//8))
+        selected.update(r['id'] for r in [x for x in ranked if x.get('region')==region][:count])
+    # In small selections, preserve the strongest ranked reserved candidates.
+    chosen=[r for r in ranked if r['id'] in selected][:limit]
+    ids={r['id'] for r in chosen}
+    chosen += [r for r in ranked if r['id'] not in ids][:limit-len(chosen)]
+    ids={r['id'] for r in chosen}
+    remaining=[r for r in ranked if r['id'] not in ids]
+    audit={'available_categories':dict(Counter(r.get('category','General') for r in ranked)),
+           'selected_categories':dict(Counter(r.get('category','General') for r in chosen)),
+           'available_regions':dict(Counter(r.get('region','Unknown') for r in ranked)),
+           'selected_regions':dict(Counter(r.get('region','Unknown') for r in chosen)),
+           'note':'Coverage targets depend on available feeds and remain subject to review.'}
+    return chosen+remaining,audit
