@@ -80,3 +80,9 @@ The console polls active jobs every two seconds. Collection is free. Paid genera
 Under `/api/v1/admin`, POST JSON to `/login` with username and password. Send `X-JarAI-Admin: 1` on login and cookie-authenticated POSTs. POST `/logout` revokes the eight-hour session. Scripts can instead use a bearer token set via `JARAI_ADMIN_TOKEN` (at least 32 random characters). Never ship this token to the browser.
 
 POST `/runs` with a unique request_key for free collection. Paid requests also require mode "generate" and confirm_spend true. Optional max_calls accepts 1–900. GET `/runs` lists recent jobs and GET `/runs/{id}` includes progress. Reusing a key returns the same job for matching options. Conflicts return 409. A collection_complete result has no newspaper. A complete generation is available under the same ID in the private reader API.
+
+## Newspaper reader
+
+[Open the four-language GitHub Pages demo](https://amannxs.github.io/JarAI/). The gh-pages branch contains a static snapshot of reader/ with fictional stories. Changes on main require a separate update to that branch.
+
+For saved private drafts, start FastAPI and open http://127.0.0.1:8000/reader/ to use the edition archive, sources and PDF downloads.

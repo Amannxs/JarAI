@@ -1,0 +1,11 @@
+JarAI Phase 4 | Newspaper reader
+Live demo https://amannxs.github.io/JarAI/
+
+GitHub Pages gh-pages branch se 2-page fictional demo serve karta hai.
+English, Hindi, Marathi aur Hinglish switch karke wahi page dekh sakte ho.
+Search, category filter, text size aur current page print available hain.
+Public branch mein sirf reader files hain. Live site ki 6 files verify ki.
+
+FastAPI ke /reader/ par saved editions, source links aur PDF download milte
+hain. Local test mein purani 6-page edition use hui. Admin dashboard, worker
+aur private data GitHub Pages par deploy nahi kiye. Claude requests zero.
