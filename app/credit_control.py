@@ -23,7 +23,7 @@ class Requests:
             if path.exists():
                 self.hits += 1
                 return path.read_text(), {'cached': True, 'input_tokens': 0, 'output_tokens': 0}
-            if self.calls >= self.maximum:
+            if self.maximum is not None and self.calls >= self.maximum:
                 raise CallLimit('Paid request limit reached')
             self.calls += 1
         raw, usage = transport(payload)

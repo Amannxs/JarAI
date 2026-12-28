@@ -282,6 +282,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--official',action='store_true',help='Include dated institutional feeds for comparison only')
     p.add_argument('--semantic',action='store_true',help='Use local E5 and FAISS for retrieval and candidate events')
+    p.add_argument('--unlimited-calls',action='store_true',help='Remove per-run request cap when spending is enabled')
     p.add_argument('--max-calls',type=int,default=240,help='Hard per-run request count including retries')
     p.add_argument('--exclude-private-sources',action='store_true',help='Skip user-selected private educational demo feeds')
     p.add_argument('--hours',type=int,default=48)
@@ -297,7 +298,7 @@ def main():
     if args.max_calls < 0:
         p.error('max-calls must be nonnegative')
     global requests
-    requests = Requests(ROOT/'data'/'model-cache', args.max_calls if args.spend else 0)
+    requests = Requests(ROOT/'data'/'model-cache', (None if args.unlimited_calls else args.max_calls) if args.spend else 0)
     if not 1<=args.limit<=100 or not 1<=args.hours<=720: p.error('limit must be 1–100 and hours 1–720')
     if args.spend and not os.getenv('ANTHROPIC_API_KEY'): p.error('ANTHROPIC_API_KEY missing')
     folder=args.output/dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
@@ -388,7 +389,7 @@ def main():
                     break
                 # Leave room for at least one translation and review per target.
                 minimum=3+2*len(targets)*(len(approved)+len(reserve)+1)
-                if requests.maximum-requests.calls < minimum:
+                if requests.maximum is not None and requests.maximum-requests.calls < minimum:
                     report['replacement_stop']='translation_budget'
                     break
                 row=ranked[pos]
