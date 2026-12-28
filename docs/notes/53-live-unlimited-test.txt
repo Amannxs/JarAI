@@ -1,0 +1,18 @@
+28 December 2026 | Unlimited request live test
+
+155 news records filter ke baad mile. UN feed parse error aaya.
+36 stories aur 6 replacements process hue. English master mein 30 pass.
+Claude Haiku 5.5 ne 531 requests bheji, 1 cached response reuse hua.
+Is run ka request cap None tha. Actual bill Anthropic Console mein hai.
+
+English 30 stories, 15 photos, 6 pages.
+Hindi 19 stories, 6 photos, 3 pages.
+Marathi 12 stories, 4 photos, 2 pages.
+Hinglish 15 stories, 6 photos, 3 pages.
+Saare PDF source links aur paper dimensions check hue.
+
+Hindi aur Marathi processing mein ek-ek ValueError aaya.
+English front page par Serbia election ki do similar stories chhapi.
+Event matching aur duplicate selection par aur kaam chahiye.
+AI review aur language mistakes ho sakti hain. Human review pending hai.
+Full cycle ke baad 5-6 page target sirf English mein meet hua.
