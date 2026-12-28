@@ -1,0 +1,17 @@
+JarAI Phase 2 ka pehla hissa
+
+SQLite mein jobs save hoti hain. Admin API ko server par rakha random token
+chahiye. POST /api/v1/admin/runs par request_key bhejne se free collection
+queue hoti hai. Same key se wahi job wapas milti hai. Ek time par ek active
+job allowed hai. GET endpoints se job history aur queued, running, complete,
+failed ya interrupted status dekho.
+
+Worker ko alag terminal mein python -m api.jobs se chalao. Worker filhaal
+sirf free collection chalata hai. Paid Claude generation available nahi hai.
+Restart par running job interrupted hoti hai, apne aap dobara nahi chalti.
+Output data/job-runs/JOB_ID/ mein hota hai. Yeh output reader mein apne aap
+publish nahi hota. Job complete ka matlab free collection complete hai.
+
+Yeh local development implementation hai. Browser admin login, per-stage
+progress, paid generation, recovery UX aur deployment security baaki hain.
+88 tests pass. Claude credits zero.

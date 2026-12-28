@@ -56,3 +56,9 @@ Open http://127.0.0.1:8000/docs for interactive examples. The default folder is 
 - GET `/api/v1/editions/{run}/{lang}/pdf` downloads the saved PDF.
 
 The API uses the manifest and all four layout files. Missing PDFs or photos can have null links. Invalid languages return 422. Unknown or unavailable resources return 404. This local preview exposes machine-reviewed drafts without login. Keep it on loopback until access controls and editorial publication approval are implemented.
+
+## Local admin job prototype
+
+Set a random server-side `JARAI_ADMIN_TOKEN` of at least 32 characters. Start the API and run `python -m api.jobs` in a separate terminal. Authorized requests use the bearer token. POST `/api/v1/admin/runs` with a unique `request_key` to queue free collection. GET the same path or append the job ID for status. Repeat the same key to retrieve the original job. Only one job may be queued or running. The worker uses a single-host lock and marks interrupted runs after a restart.
+
+This prototype only collects sources without paid Claude calls. Completion means collection finished, not that an edition was generated. Per-stage progress, paid jobs and browser login remain to be implemented. Keep the API on localhost until authentication and deployment controls are completed.

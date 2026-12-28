@@ -97,6 +97,8 @@ def article(row, lang, run):
 def create_app(root: Path):
     app = FastAPI(title="JarAI private reader", version="1.0")
     root = root.resolve()
+    from api.admin import router
+    app.include_router(router)
 
     def load(run):
         folder = root / run
