@@ -225,7 +225,7 @@ def printable(row,lang):
     return passed(row,lang) and (not row.get('reserve_only') or lang in row.get('replaces',{}))
 
 
-def render(rows, language, folder, require_review=False):
+def render(rows, language, folder, require_review=False, groups=None):
     esc=html.escape
     cards=[]
     included=[]
@@ -250,7 +250,7 @@ def render(rows, language, folder, require_review=False):
     if not cards: return False
     from newspaper_layout import print_edition
     pdfpath=folder/(language+'.pdf')
-    count=print_edition(cards,included,LANG[language],language,folder)
+    count=print_edition(cards,included,LANG[language],language,folder,groups)
     import fitz
     with fitz.open(pdfpath) as pdf:
         if len(pdf)!=count:
@@ -269,6 +269,8 @@ def make_master():
         generate=lambda story: generate(story, 'en'),
         review=lambda story, lang, record, english: review(story, lang, record, english, ask, MODEL),
         translate=lambda english, lang: translate_edition(english,lang,translate),
+        retranslate=lambda english,lang: translate_edition(english,lang,
+            lambda prompt,lines: translate(prompt+' Rebuild from the English master using simple, literal phrasing. Preserve every qualifier, attribution, date and quantity. Use native script for names in Hindi and Marathi.',lines)),
         correct=lambda row,record,lang,english,issues,n: correct(row,record,lang,english,issues,n,ask,MODEL),
         fact_check=lambda story, english: check_facts(story,english,
             story.get('_comparison',[]),ask,MODEL))
@@ -276,6 +278,70 @@ def make_master():
 
 def prepare(row, languages, errors):
     make_master().process(row, languages)
+
+
+def shared_rows(report,languages):
+    rows={r['id']:r for r in report['stories']}
+    selected=[]
+    gaps=[]
+    blocked={}
+    for key in report['english_master']:
+        row=rows[key]
+        missing=[lang for lang in languages if not passed(row,lang)]
+        if missing:
+            blocked[key]=missing
+            gaps.append(len(selected))
+            selected.append(None)
+        else:
+            selected.append(row)
+    for key in report.get('translation_reserve',[]):
+        if not gaps:
+            break
+        row=rows[key]
+        if all(passed(row,l) for l in languages):
+            pos=gaps.pop(0)
+            row['replaces']={l:report['english_master'][pos] for l in languages}
+            selected[pos]=row
+    result=[r for r in selected if r is not None]
+    report['parity']={'story_ids':[r['id'] for r in result],'blocked':blocked,
+                      'unfilled':[report['english_master'][i] for i in gaps]}
+    return result
+
+
+def publish_shared(report,folder,languages):
+    import fitz
+    languages=list(dict.fromkeys(languages))
+    selected=shared_rows(report,languages)
+    report['pages']={}
+    report['included']={}
+    indexes={r['id']:i for i,r in enumerate(selected)}
+    groups=None
+    # Every extra pass splits at least one desk. All editions must fit the
+    # same stories on each sheet, while still measuring their own type sizes.
+    while True:
+        plans=[]
+        for lang in languages:
+            if not render(selected,lang,folder,require_review=True,groups=groups):
+                if selected:
+                    raise ValueError('Missing edition')
+                report['pages'][lang]=report['included'][lang]=0
+                continue
+            sheets=json.loads((folder/(lang+'-layout.json')).read_text())
+            actual=[item['story_id'] for sheet in sheets for item in sheet['layout']]
+            if sorted(actual)!=sorted(report['parity']['story_ids']):
+                raise ValueError('Printed story IDs differ from shared edition')
+            plans.append([(s['desk'],[indexes[x['story_id']] for x in s['layout']]) for s in sheets])
+            with fitz.open(folder/(lang+'.pdf')) as doc:
+                report['pages'][lang]=len(doc)
+            report['included'][lang]=len(actual)
+        if not plans or all(p==plans[0] for p in plans):
+            break
+        largest=max(plans,key=len)
+        if groups is not None and len(largest)<=len(groups):
+            raise ValueError('Could not synchronize page layouts')
+        groups=largest
+    report['parity']['pages']=[[selected[i]['id'] for i in ids] for _,ids in plans[0]] if plans else []
+    report['page_target']={'minimum':5,'preferred':6,'met':all(n>=5 for n in report['pages'].values())}
 
 
 def main():
@@ -425,35 +491,27 @@ def main():
             # The full master and reserves are frozen before any translation calls.
             checkpoint()
             if targets and 'Request limit reached' not in errors:
-                gaps={lang:[] for lang in targets}
+                gaps=0
                 for row in approved+reserve:
-                    pending=[lang for lang in targets if not row.get('reserve_only') or gaps[lang]]
-                    if not pending: break
-                    error=process_one(lambda r: master.translate_reviewed(r,pending),row)
+                    if row.get('reserve_only') and not gaps:
+                        break
+                    error=process_one(lambda r: master.translate_reviewed(r,targets),row)
                     if error: errors.append(error)
-                    for lang in pending:
-                        if row.get('reserve_only'):
-                            if passed(row,lang):
-                                row.setdefault('replaces',{})[lang]=gaps[lang].pop(0)
-                        elif not passed(row,lang):
-                            gaps[lang].append(row['id'])
+                    ready=all(passed(row,lang) for lang in targets)
+                    if row.get('reserve_only'):
+                        gaps-=int(ready)
+                    elif not ready:
+                        gaps+=1
                     checkpoint()
                     if error=='Request limit reached': break
 
         report['requests'] = dict(sent=requests.calls, reused=requests.hits, limit=requests.maximum)
         (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
         if args.spend:
-            import fitz
-            report['pages']={}
-            report['included'] = {lang:sum(printable(r,lang) for r in rows) for lang in args.languages}
-            for lang in dict.fromkeys(args.languages):
-                if render(rows,lang,folder,require_review=True):
-                    with fitz.open(folder/(lang+'.pdf')) as doc: report['pages'][lang]=len(doc)
-                else: report['pages'][lang]=0
-            report['page_target']={'minimum':5,'preferred':6,'met':all(n >= 5 for n in report['pages'].values())}
+            publish_shared(report,folder,args.languages)
             (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
         print(json.dumps({'folder':str(folder),'stories':len(rows),'drafts':sum(len(r['editions']) for r in rows),'errors':errors},ensure_ascii=False))
-        report['run_status']='incomplete' if not rows or errors or (args.spend and not report['page_target']['met']) else ('complete' if args.spend else 'collection_complete')
+        report['run_status']='incomplete' if not rows or errors or (args.spend and (not report['page_target']['met'] or report['parity']['unfilled'])) else ('complete' if args.spend else 'collection_complete')
 
     except BaseException as exc:
         report['fatal_error']=type(exc).__name__

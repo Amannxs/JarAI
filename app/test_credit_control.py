@@ -26,7 +26,7 @@ class CreditTests(unittest.TestCase):
         ask = Mock(side_effect=[('{"passed":true,"issues":["bad"]}',{}),
                                 ('{"passed":false,"issues":["missing amount"]}',{})])
         record = {'draft':{},'evidence':[]}
-        result = review({'source':'url','date':'2026-12-27'},'hi',record,record,ask,'test')
+        result = review({'source':'url','date':'2026-12-27'},'en',record,record,ask,'test')
         self.assertFalse(result['passed'])
         self.assertEqual(ask.call_count,2)
 

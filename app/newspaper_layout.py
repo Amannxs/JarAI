@@ -191,7 +191,7 @@ PACK = """groups => {
 }"""
 
 
-def print_edition(cards, rows, label, language, folder):
+def print_edition(cards, rows, label, language, folder, groups=None):
     document = f"""<!doctype html><html lang="{escape(language)}"><meta charset="utf-8">
     <title>JarAI · {escape(label)}</title><style>{STYLE}</style><body>
     <template><section><header><h1>Jar<span>AI</span></h1><b></b>
@@ -204,7 +204,7 @@ def print_edition(cards, rows, label, language, folder):
         page.emulate_media(media='print')
         page.set_content(document,wait_until='load')
         page.evaluate('document.fonts.ready')
-        pages=page.evaluate(PACK,sections(rows))
+        pages=page.evaluate(PACK,groups if groups is not None else sections(rows))
         (folder/(language+'.html')).write_text(page.content(),encoding='utf8')
         page.pdf(path=str(folder/(language+'.pdf')),print_background=True,prefer_css_page_size=True)
         browser.close()

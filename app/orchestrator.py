@@ -5,13 +5,14 @@ from fact_checker import FactValidationError
 
 
 class MasterOrchestrator:
-    def __init__(self, generate, review, translate, max_workers=3, fact_check=None, correct=None):
+    def __init__(self, generate, review, translate, max_workers=3, fact_check=None, correct=None, retranslate=None):
         self.generate = generate
         self.review = review
         self.translate = translate
         self.max_workers = max_workers
         self.fact_check = fact_check
         self.correct = correct
+        self.retranslate = retranslate
 
     @staticmethod
     def mark(row, stage, status, language=None, detail=None):
@@ -91,13 +92,31 @@ class MasterOrchestrator:
             raise ValueError('English master has not passed checks')
 
         def run(lang):
-            record = self.translate(english, lang)
-            return self.checked(row,lang,record,english)
+            previous = row['editions'].get(lang)
+            try:
+                if previous:
+                    row.setdefault('revisions',{}).setdefault(lang,[]).append(previous)
+                    record = {k:v for k,v in previous.items() if k not in ('decision','review')}
+                else:
+                    record = self.translate(english, lang)
+                result = self.checked(row,lang,record,english)
+                if result['decision']=='approve' or not self.retranslate:
+                    return result
+            except ValueError:
+                if not self.retranslate:
+                    raise
+                self.mark(row,'translation_validation','failed',lang)
+            self.mark(row,'fresh_translation','started',lang)
+            fresh = self.retranslate(english,lang)
+            held = row['editions'].get(lang)
+            if held:
+                row.setdefault('revisions',{}).setdefault(lang,[]).append(held)
+            return self.checked(row,lang,fresh,english)
 
         with ThreadPoolExecutor(max_workers=self.max_workers) as pool:
             tasks = {}
             for lang in dict.fromkeys(languages):
-                if lang != 'en':
+                if lang != 'en' and not row['editions'].get(lang,{}).get('review',{}).get('passed'):
                     self.mark(row, 'translation_and_review', 'started', lang)
                     tasks[pool.submit(run, lang)] = lang
             errors = []

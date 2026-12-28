@@ -101,17 +101,18 @@ class Backfill(unittest.TestCase):
                 'pipeline','--spend','--output',folder,'--limit','2','--max-replacements','2',
                 '--max-calls',str(budget),'--languages','en','hi','mr']), patch.dict('os.environ',ANTHROPIC_API_KEY='mock'), \
              patch.object(pipeline,'collect',return_value=(rows,[],{})),patch.object(pipeline,'prepare',side_effect=prepare), \
-             patch.object(pipeline,'render',return_value=False),patch.object(pipeline,'ask',side_effect=AssertionError), \
+             patch.object(pipeline,'publish_shared',side_effect=lambda report,folder,langs: (pipeline.shared_rows(report,langs),report.update(page_target={"met":False}))),patch.object(pipeline,'ask',side_effect=AssertionError), \
              patch.object(MasterOrchestrator,'translate_reviewed',side_effect=translate):
             with self.assertRaises(SystemExit):pipeline.main()
             return json.loads(next(Path(folder).glob('*/manifest.json')).read_text()),stages
 
-    def test_freeze_english_then_fill_only_failed_language(self):
+    def test_freeze_english_then_replace_in_all_languages(self):
         report,stages=self.simulate(100)
-        self.assertEqual(stages,['en']*4+[('hi','mr'),('hi','mr'),('hi',)])
+        self.assertEqual(stages,['en']*4+[('hi','mr')]*3)
         self.assertEqual(report['english_master'],['b','c'])
-        self.assertEqual(report['stories'][-1]['replaces'],{'hi':'b'})
-        self.assertEqual(report['included'],{'en':2,'hi':2,'mr':2})
+        self.assertEqual(report['stories'][-1]['replaces'],{'hi':'b','mr':'b','en':'b'})
+        self.assertEqual(report['parity']['story_ids'],['d','c'])
+        self.assertFalse(report['parity']['unfilled'])
 
     def test_skip_replacements_when_tight(self):
         report,_=self.simulate(5)

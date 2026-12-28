@@ -29,7 +29,12 @@ def matches(draft, lang):
                 return False
         else:
             if sum('\u0900' <= c <= '\u097f' for c in letters) < .65 * len(letters):
-                return False
+                # Two long Latin names can outweigh several short native words.
+                latin=re.findall(r'[A-Za-z]+',text)
+                native=re.findall(r'[\u0900-\u0963]+',text)
+                if (not 1<=len(latin)<=2 or len(native)<3*len(latin)
+                        or not all(w[0].isupper() for w in latin)):
+                    return False
             if any(not '\u0900' <= c <= '\u097f' and 'LATIN' not in unicodedata.name(c,'') for c in letters):
                 return False
             if lang == 'hi' and any(MARATHI.fullmatch(w) for w in re.findall('[\u0900-\u097f]+',text)):

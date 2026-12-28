@@ -19,6 +19,18 @@ def make_note(report):
            f"Collected after filtering: {audit.get('accepted',len(rows))}. Duplicates removed: {audit.get('duplicates',0)}. Invalid: {audit.get('invalid',0)}.",
            f"Selected stories: {len(rows)}. Image successfully loaded: {images}.",
            f"English drafts: {editions.get('en',0)}. Source check supported all claims: {supported}."]
+    if 'recovery_attempts' in report:
+        lines[3]='Flow: saved English master -> missing translation review -> repair -> shared PDF'
+        lines.append('Recovery run. Purane drafts aur history reuse hue. Is run mein missing translations try kiye: '+
+                     str(sum(map(len,report['recovery_attempts'].values()))))
+        previous=report.get('recovery_history',[])
+        calls=sum(run['requests']['sent'] for run in previous if run.get('attempts'))
+        lines.append(f"Total recovery requests including earlier attempts: {calls+req['sent']}.")
+        lines.append('Review aur blocked counts mein original run ke rejected English candidates bhi hain.')
+    if 'parity' in report:
+        plan=report['parity']
+        lines.append(f"Sabhi editions ke liye common stories: {len(plan['story_ids'])}. "
+                     f"Unfilled English slots: {len(plan['unfilled'])}.")
     if report.get('paid'):
         repaired=sum(r['editions'].get(lang,{}).get('decision')=='approve'
                      for r in rows for lang in r.get('revisions',{}))
@@ -26,7 +38,7 @@ def make_note(report):
         filled=sum(a['approved'] for a in attempts if a.get('approved') and a['for']!='translation_reserve')
         lines.append(f"Correction attempts: {statuses['correction','started']}. Revisions passed: {repaired}.")
         lines.append(f"Extra ranked stories tried: {len(attempts)}. English gaps filled: {filled}. "
-                     f"Translation gaps filled: {sum(len(r.get('replaces',{})) for r in rows)}.")
+                     f"Translation gaps filled: {sum(bool(r.get('replaces')) for r in rows)}.")
         if report.get('included'):
             lines.append('PDF stories: '+', '.join(f'{k}={v}' for k,v in report['included'].items()))
     if 'comparison' in report:

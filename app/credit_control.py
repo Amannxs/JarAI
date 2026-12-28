@@ -32,7 +32,10 @@ class Requests:
             value = json.loads(raw)
             inputs = json.loads(payload['messages'][0]['content'])
             if isinstance(inputs, dict):
-                if inputs.get('correction') is True:
+                if 'translation_lines' in inputs:
+                    from review_agent import translation_checks
+                    valid = bool(translation_checks(value,len(inputs['translation_lines'])))
+                elif inputs.get('correction') is True:
                     from correction_agent import validate_revision
                     valid = bool(validate_revision(value,inputs))
                 elif 'claims' in inputs and 'evidence' in inputs and 'target_language' not in inputs:

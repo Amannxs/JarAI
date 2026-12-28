@@ -25,3 +25,9 @@ class LanguageGuardTests(unittest.TestCase):
         self.assertTrue(matches(fixed['draft'],'en'))
         with self.assertRaises(ValueError):
             ensure_language(source,'en',lambda *_:('["मदत","मदत जाहीर केली."]',{}))
+
+    def test_long_latin_company_names_in_hindi(self):
+        self.assertTrue(matches(draft('सिंगापुर की खबर',
+            'सिंगापुर ने कथित Nvidia चिप तस्करी मामले में Megaspeed पर आरोप लगाए।'),'hi'))
+        self.assertFalse(matches(draft('सिंगापुर की खबर',
+            'Singapore ने Nvidia chip smuggling मामले में Megaspeed पर charges लगाए।'),'hi'))
