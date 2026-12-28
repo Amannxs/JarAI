@@ -53,3 +53,42 @@ class JobsTests(unittest.TestCase):
             self.assertEqual(client.get(base+'/runs/'+job['id']).json()['status'],'incomplete')
             self.assertEqual(client.post(base+'/logout',headers=headers).status_code,200)
             self.assertEqual(client.get(base+'/runs').status_code,401)
+
+    def test_retry_only_missing_translations_and_keep_parent(self):
+        import json
+        import subprocess
+        with tempfile.TemporaryDirectory() as tmp, patch.object(jobs,'DB',Path(tmp)/'jobs.sqlite'), patch.dict(os.environ,{'JARAI_RUNS_DIR':tmp,'JARAI_ADMIN_TOKEN':'x'*32,'ANTHROPIC_API_KEY':'fake'}):
+            folder=Path(tmp)/'original'
+            folder.mkdir()
+            source=folder/'manifest.json'
+            approved={'review':{'passed':True}}
+            report=dict(run_status='incomplete',english_master=['a'],
+                        stories=[dict(id='a',publisher='Paper',category='News',date='2026-12-28',
+                                      source='https://example.org',title='A',
+                                      editions={'en':approved,'mr':approved,'hi':approved})])
+            source.write_text(json.dumps(report))
+            client=TestClient(create_app(Path(tmp)))
+            path='/api/v1/admin/reports/original'
+            self.assertEqual(client.get(path).status_code,401)
+            client.headers.update({'Authorization':'Bearer '+'x'*32})
+            self.assertEqual(client.get(path).json()['missing'],1)
+            self.assertEqual(client.get(path+'/files/manifest.json').status_code,404)
+            retry='/api/v1/admin/runs/original/retry-translations'
+            payload=dict(request_key='retry-original',mode='generate',max_calls=10)
+            self.assertEqual(client.post(retry,json=payload).status_code,422)
+            payload['confirm_spend']=True
+            job=client.post(retry,json=payload).json()
+            self.assertEqual(job['parent'],'original')
+            self.assertEqual(client.post(retry,json=payload).json()['id'],job['id'])
+            def simulate(command,env,**kwargs):
+                self.assertEqual(Path(command[1]).name,'recover_translations.py')
+                self.assertEqual(Path(command[2]),source)
+                self.assertEqual(command[-3:],['--spend','--max-calls','10'])
+                target=Path(tmp)/env['JARAI_JOB_ID']
+                target.mkdir()
+                (target/'manifest.json').write_text('{"run_status":"complete"}')
+                return subprocess.CompletedProcess(command,0)
+            with patch('api.jobs.subprocess.run',side_effect=simulate):
+                jobs.run_one()
+            self.assertEqual(jobs.rows(job['id'])['status'],'complete')
+            self.assertEqual(json.loads(source.read_text()),report)

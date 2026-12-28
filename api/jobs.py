@@ -25,21 +25,23 @@ def connect():
         if 'mode' not in {r[1] for r in con.execute("PRAGMA table_info(jobs)")}:
             con.execute("ALTER TABLE jobs ADD COLUMN mode TEXT DEFAULT 'collect'")
             con.execute("ALTER TABLE jobs ADD COLUMN max_calls INTEGER DEFAULT 0")
+        if 'parent' not in {r[1] for r in con.execute("PRAGMA table_info(jobs)")}:
+            con.execute("ALTER TABLE jobs ADD COLUMN parent TEXT")
     return con
 
 
-def submit(key, mode="collect", max_calls=0):
+def submit(key, mode="collect", max_calls=0, parent=None):
     with connect() as c:
         c.execute('BEGIN IMMEDIATE')
         row=c.execute('SELECT * FROM jobs WHERE request_key=?',(key,)).fetchone()
         if row:
-            if (row["mode"], row["max_calls"]) != (mode, max_calls):
+            if (row["mode"], row["max_calls"], row["parent"]) != (mode, max_calls, parent):
                 raise RuntimeError("Request key already used with different options")
             return dict(row)
         if c.execute("SELECT 1 FROM jobs WHERE status IN ('queued','running')").fetchone():
             raise RuntimeError('A run is already active')
         identifier=uuid.uuid4().hex
-        c.execute('INSERT INTO jobs VALUES (?,?,?,?,?,?,?)',(identifier,key,'queued',time.time(),'',mode,max_calls))
+        c.execute('INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?)',(identifier,key,'queued',time.time(),'',mode,max_calls,parent))
         return dict(c.execute('SELECT * FROM jobs WHERE id=?',(identifier,)).fetchone())
 
 
@@ -78,10 +80,15 @@ def run_one(lock_fd=None):
         env = dict(os.environ, JARAI_PROGRESS=str(progress), JARAI_JOB_ID=identifier)
         env.pop("JARAI_ADMIN_TOKEN", None)
         command = [str(ROOT/"scripts/daily_edition.sh"), "--output", str(root)]
-        if job["mode"] == "generate":
+        if job["mode"] in ("generate","retry"):
             if not env.get("ANTHROPIC_API_KEY"):
                 progress.write_text(json.dumps({"stage":"configuration","error":"Missing Anthropic key"}))
                 raise ValueError("Missing key")
+            if job["mode"] == "retry":
+                parent = root/job["parent"]/"manifest.json"
+                if parent.is_symlink() or parent.parent.is_symlink() or parent.resolve().parent.parent != root:
+                    raise ValueError("Invalid recovery path")
+                command = [sys.executable, str(ROOT/"app/recover_translations.py"), str(parent)]
             command.extend(["--spend", "--max-calls", str(job["max_calls"])])
         else:
             env.pop("ANTHROPIC_API_KEY", None)
@@ -89,7 +96,7 @@ def run_one(lock_fd=None):
                                 stderr=subprocess.DEVNULL, pass_fds=() if lock_fd is None else (lock_fd,))
         report = json.loads((folder/"manifest.json").read_text())
         output = identifier
-        expected = "complete" if job["mode"] == "generate" else "collection_complete"
+        expected = "complete" if job["mode"] in ("generate","retry") else "collection_complete"
         if result.returncode == 0 and report.get("run_status") == expected:
             status = expected
         elif report.get("run_status") == "incomplete" and not report.get("fatal_error"):

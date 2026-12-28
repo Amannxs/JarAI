@@ -1,0 +1,15 @@
+{
+  "name": "jarai-admin",
+  "private": true,
+  "scripts": {
+    "build": "vite build --base=/admin-assets/"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "lucide-react": "^0.577.0"
+  },
+  "devDependencies": {
+    "vite": "^7.3.0"
+  }
+}

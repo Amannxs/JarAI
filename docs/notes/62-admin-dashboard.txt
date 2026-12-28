@@ -1,0 +1,22 @@
+JarAI Phase 3 | Admin dashboard
+
+React aur Vite ka code frontend/ mein hai. Project folder se npm ci --prefix
+frontend aur npm run build --prefix frontend chalao. Phir note 61 ke steps
+se login, FastAPI aur worker start karo. Address http://127.0.0.1:8000/api/v1/admin
+hai. Build nahi hua toh purana basic console dikhega.
+
+Overview mein selected candidates aur final PDF counts alag hain. Saved demo
+mein 42 candidates mein se 30 English pass hue. Har edition mein 30 articles
+aur 6 pages hain. 24 candidates ke paas photo thi. PDF mein 15 photos thi.
+
+Review desk mein story search karo. Language choose karke English draft,
+translation, objection aur retrieved evidence dekho. Incomplete report mein
+missing translations ke liye retry button milta hai. Confirmation ke baad
+Claude credits lagenge. Result alag job mein save hoga.
+
+Coverage mein publisher, category aur agent activity hai. Editions se PDF
+aur orchestrator note download karo. Run history mein old reports aur jobs
+dikhte hain. Usage count current run ka hai. Actual bill Claude Console mein hai.
+
+Local browser test mein desktop aur 390px mobile width check hui. Retry ka
+worker simulated tha. Koi paid call nahi kiya. Reader frontend abhi baaki hai.

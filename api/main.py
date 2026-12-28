@@ -101,6 +101,12 @@ def create_app(root: Path):
     from api.auth import router as auth_router
     app.include_router(auth_router)
     app.include_router(router)
+    from api.reports import router as reports
+    from fastapi.staticfiles import StaticFiles
+    app.state.runs = root
+    app.include_router(reports)
+    dist = Path(__file__).resolve().parents[1]/"frontend/dist"
+    app.mount("/admin-assets", StaticFiles(directory=dist, check_dir=False))
 
     def load(run):
         folder = root / run

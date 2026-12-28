@@ -6,14 +6,16 @@ from api.auth import authorize
 import re
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from api import jobs
+from api import jobs, reports
+from fastapi import Request
 
 router=APIRouter(prefix='/api/v1/admin')
 
 
 @router.get("", include_in_schema=False)
 def admin_page():
-    return FileResponse(Path(__file__).with_name("admin.html"))
+    page = Path(__file__).resolve().parents[1]/"frontend/dist/index.html"
+    return FileResponse(page if page.is_file() else Path(__file__).with_name("admin.html"))
 
 
 class RunRequest(BaseModel, extra="forbid"):
@@ -44,3 +46,17 @@ def get_run(identifier: str):
     job=jobs.rows(identifier)
     if not job:raise HTTPException(404,'Run not found')
     return job
+
+@router.post('/runs/{run}/retry-translations', status_code=202, dependencies=[Depends(authorize)])
+def retry(run: str, body: RunRequest, request: Request):
+    if not body.confirm_spend or body.mode != "generate":
+        raise HTTPException(422, "Confirm paid translation recovery")
+    report = reports.load(request.app.state.runs, run)
+    if report.get("run_status") != "incomplete" or not reports.gaps(report):
+        raise HTTPException(409, "No missing translations to retry")
+    if any(j["id"] == run and j["status"] == "running" for j in jobs.rows()):
+        raise HTTPException(409, "Run still active")
+    try:
+        return jobs.submit(body.request_key, "retry", body.max_calls, run)
+    except RuntimeError as exc:
+        raise HTTPException(409, str(exc)) from None

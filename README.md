@@ -1,6 +1,6 @@
 # JarAI
 
-JarAI builds source-linked English, Hindi, Marathi and Hinglish newspaper drafts for a private student demo. The current implementation runs from the command line. FastAPI serves saved editions and a local admin console. The full dashboard and reader UI are planned.
+JarAI builds source-linked English, Hindi, Marathi and Hinglish newspaper drafts for a private student demo. The current implementation runs from the command line. FastAPI serves saved editions and a local admin console. The React admin dashboard is available locally. The standalone reader UI is planned.
 
 [Hinglish folder guide](docs/notes/58-folder-guide.txt)
 
@@ -57,7 +57,19 @@ Open http://127.0.0.1:8000/docs for interactive examples. The default folder is 
 
 The API uses the manifest and all four layout files. Missing PDFs or photos can have null links. Invalid languages return 422. Unknown or unavailable resources return 404. This local preview exposes machine-reviewed drafts without login. Keep it on loopback until access controls and editorial publication approval are implemented.
 
-## Local admin console
+## Local admin dashboard
+
+Build the React interface with Node 22.12+ before starting FastAPI.
+
+```sh
+npm ci --prefix frontend
+npm run build --prefix frontend
+```
+
+FastAPI serves the build at the existing admin URL. Without a build, the basic console remains available. Rebuild after changing frontend files. To review the saved demo on the development machine, set `JARAI_RUNS_DIR=data/unlimited-test` in both terminals. A fresh clone starts with an empty report list.
+
+Overview shows all selected candidates, including replacements. Edition counts refer to the stories actually included in the PDFs. Review desk shows drafts, evidence and issues. Coverage shows source counts and recorded agent starts. Editions provides admin access to partial and completed files. Run history separates job records from saved reports. Missing translations on incomplete runs can be retried as a new paid job. The original folder is preserved.
+
 
 With the virtual environment active, run `python -m api.auth` to create an admin or reset its password. A reset revokes existing sessions. Use at least 12 characters. There are no default credentials.
 
