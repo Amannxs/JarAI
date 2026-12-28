@@ -1,7 +1,0 @@
-Unlimited request test
-
-Team ne is test ke liye request cap hatane ko kaha. Paid mode mein
---unlimited-calls option se request count ki maximum limit nahi lagti.
-Bina --spend ke paid requests nahi hoti. Normal scheduled command ki
-default request limit ab bhi 288 hai. Provider ki rate limit aur account
-balance apply hote hain. Actual charge Anthropic Console mein dekhein.

@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from evidence_index import build, chunks, save, search
-from rag_writer import validate
+from draft_validation import validate
 
 class EvidenceTests(unittest.TestCase):
     def setUp(self):

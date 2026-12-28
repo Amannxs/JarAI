@@ -1,7 +1,7 @@
 """Translate an English master while retaining source references per claim."""
 from copy import deepcopy
 from language_guard import ensure_language
-from rag_writer import validate
+from draft_validation import validate
 
 
 def translate_edition(english, lang, request):

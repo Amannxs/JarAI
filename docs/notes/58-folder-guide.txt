@@ -1,0 +1,38 @@
+JarAI | Folder guide
+
+README.md se shuru karo. Setup aur run commands wahan hain.
+
+scripts/daily_edition.sh daily run ki entry hai. Bina --spend ke collection
+aur ranking hoti hai. scripts/check_sources.py feeds check karta hai aur
+scripts/check_anthropic.py model access check karta hai.
+
+app/ mein actual backend hai. Code samajhne ke liye is order mein padho.
+
+1. pipeline.py poora run start karta hai aur results save karta hai.
+2. private_feeds.py, official_sources.py aur source_text.py news aur comparison
+   material laate aur saaf karte hain. Kuch collectors pipeline.py mein hain.
+3. preprocess.py, ranking.py aur edition_plan.py date, duplicate, importance,
+   category balance aur page grouping sambhalte hain.
+4. evidence_index.py, retrieval.py, semantic.py aur comparison.py RAG ke liye
+   relevant source passages aur related reports dhoondhte hain.
+5. orchestrator.py agents ka order aur correction loop sambhalta hai.
+   editorial_agent.py English draft banata hai. fact_checker.py evidence
+   check karta hai. review_agent.py draft aur translation check karta hai.
+   correction_agent.py galti sudharta hai. translation_agent.py Hindi,
+   Marathi aur Hinglish banata hai. language_guard.py aur draft_validation.py
+   language, format aur evidence IDs check karte hain.
+6. newspaper_layout.py HTML aur PDF banata hai. pipeline.py har edition ka
+   page order match karta hai. run_note.py short note likhta hai.
+7. credit_control.py request limit aur cache dekhta hai. review_queue.py
+   manual review ke liye hai. recover_translations.py missing translations
+   dobara try karta hai.
+
+tests/ mein automated checks hain. docs/notes/ mein current team notes hain.
+requirements.txt basic packages aur requirements-semantic.txt optional RAG
+packages ki list hai.
+
+data/ aur .venv/ local folders hain. GitHub par nahi dikhte. data/runs/ mein
+har run ka manifest, evidence aur available output milta hai. .venv/ Python
+packages rakhta hai. API, admin dashboard aur frontend abhi planned hain.
+
+Purane prototypes, pilot reports aur notes Git commit 30b20c7 mein milenge.

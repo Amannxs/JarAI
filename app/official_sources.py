@@ -7,7 +7,7 @@ import re
 from urllib.parse import urlsplit
 from xml.etree import ElementTree as ET
 
-from weekly_collect import clean
+from source_text import clean
 
 IST = timezone(timedelta(hours=5, minutes=30))
 FEEDS = {

@@ -31,8 +31,8 @@ from edition_plan import unique_reports, MIN_PAGES, MAX_PAGES
 from review_agent import review
 from credit_control import Requests, CallLimit
 from evidence_index import build as build_evidence_index, save as save_evidence_index, search as search_evidence_index
-from rag_writer import validate
-from weekly_collect import clean
+from draft_validation import validate
+from source_text import clean
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL = 'claude-haiku-5-5'

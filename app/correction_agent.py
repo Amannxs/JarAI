@@ -3,7 +3,7 @@ import json
 from editorial_agent import draft_format
 from evidence_index import search
 from language_guard import claims, matches
-from rag_writer import validate
+from draft_validation import validate
 
 LANGUAGES = {'en':'English', 'hi':'Hindi in Devanagari', 'mr':'Marathi in Devanagari',
              'hinglish':'conversational Hindi-English in Roman script with Hindi grammar'}

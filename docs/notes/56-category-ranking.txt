@@ -1,7 +1,0 @@
-JarAI category ranking update
-
-Sports, business, entertainment aur lifestyle feeds ka category label ab seedha use hota hai. Ranking ab available stories se sports, economy, technology aur entertainment ke liye kuch jagah rakhti hai. Maharashtra, national aur international coverage bhi dekhti hai. Bachi jagah overall rank se bharti hai. Chhote selection ya unavailable feeds mein targets poore nahi bhi ho sakte.
-
-Manifest ke category_coverage mein available aur selected category aur region counts milte hain. Ye selection se pehle aur baad ka audit hai. Final PDF mein review rejection ke baad counts badal sakte hain. Existing feeds use hue hain. Naye sources nahi jode gaye.
-
-Saved 28 December sample mein 36 selected items mein Maharashtra 14, national 15 aur international 7 the. Sports ka candidate nahi tha. Sample sirf pehle select hue data ka hai, poore daily feed ka estimate nahi. Claude requests zero. Automated tests 84 pass.

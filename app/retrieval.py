@@ -1,14 +1,10 @@
 """Local passage retrieval for editorial exploration."""
-import argparse
 import hashlib
-import json
 import re
 import unicodedata
 from collections import Counter
 from math import sqrt
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
 
 
 def features(text):
@@ -47,17 +43,3 @@ def retrieve(stories, query, source_id=None, limit=3):
                           "url": story.get("source", ""), "date": story.get("date", ""),
                           "publisher": story.get("publisher", "PIB Mumbai"), "score": round(score, 6)})
     return sorted(found, key=lambda x: (-x["score"], x["source_id"], x["id"]))[:limit]
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Search saved local source passages")
-    parser.add_argument("query")
-    parser.add_argument("--source", help="Limit search to one event/source ID")
-    parser.add_argument("--limit", type=int, default=3)
-    args = parser.parse_args()
-    try:
-        stories = json.loads((ROOT / "data/editor.json").read_text(encoding="utf8"))
-        results = retrieve(stories, args.query, args.source, args.limit)
-    except (OSError, ValueError) as exc:
-        raise SystemExit(str(exc)) from None
-    print(json.dumps(results, ensure_ascii=False, indent=2))

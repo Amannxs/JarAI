@@ -48,7 +48,7 @@ class Requests:
                 valid = isinstance(value,list) and len(inputs)==len(value) and all(
                     isinstance(t,str) and 0 < len(t.strip()) <= 600 for t in value)
             else:
-                from rag_writer import validate
+                from draft_validation import validate
                 valid = bool(validate(value,{i['id'] for i in inputs}))
         except (ValueError, KeyError, TypeError, IndexError):
             valid = False
