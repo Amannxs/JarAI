@@ -83,7 +83,7 @@ POST `/runs` with a unique request_key for free collection. Paid requests also r
 
 ## Newspaper reader
 
-[Open the four-language GitHub Pages demo](https://amannxs.github.io/JarAI/). The gh-pages branch contains a static snapshot of reader/ with fictional stories. Changes on main require a separate update to that branch.
+[Open the four-language GitHub Pages demo](https://amannxs.github.io/JarAI/). The gh-pages branch serves the 28 December 2026 student edition with photos, source links and four PDFs. The private dashboard and daily jobs run separately. To prepare a public issue, run `python -m scripts.export_reader RUN_FOLDER EMPTY_OUTPUT_FOLDER` from the project root. Review the exported files before publishing them on gh-pages. The export includes the original PDFs. Changes on main do not publish automatically.
 
 For saved private drafts, start FastAPI and open http://127.0.0.1:8000/reader/ to use the edition archive, sources and PDF downloads.
 

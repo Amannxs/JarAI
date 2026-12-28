@@ -1,0 +1,13 @@
+JarAI | GitHub Pages | 28 December 2026
+
+https://amannxs.github.io/JarAI/
+
+Language choose karo aur 1 se 8 tak page buttons use karo.
+Download PDF se selected language ka poora newspaper milega.
+Har language mein same 37 stories hain. 20 stories ke photos hain.
+Source link se original report khulti hai.
+
+Ye public student edition hai. Login nahi lagega. Admin dashboard,
+review reports, RAG data aur API key public export mein nahi hain.
+Daily job se agli edition apne aap publish nahi hogi.
+Is update mein pehle se generated files use hui. Claude calls zero.
