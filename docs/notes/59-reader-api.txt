@@ -1,0 +1,19 @@
+JarAI Phase 1 | Saved newspaper REST API
+
+api/main.py FastAPI se saved edition padhkar frontend ko JSON deta hai.
+Abhi login aur generation controls baaki hain. API local demo ke liye hai.
+GitHub par private news data nahi hai. Fresh clone mein list khaali milegi.
+
+Project folder mein virtual environment activate karke sample ke liye chalao
+JARAI_RUNS_DIR=data/unlimited-test python -m uvicorn api.main:app
+
+Browser mein http://127.0.0.1:8000/docs kholo. Editions list se run ID lo.
+Language en, hi, mr ya hinglish chuno. Har page mein headline, paragraphs,
+publisher, category, source URL aur date milti hai. image_url aur pdf_url se
+files milti hain. Language switch mein same story ID use karna hai.
+
+28 December 2026 ke saved sample par local HTTP test kiya. Chaaron languages
+mein wahi 30 stories, 15 photos aur 6 pages mile. Dono incomplete runs hide
+hue. Yeh purana sample hai. Daily 8-10 pages ka target alag hai.
+87 tests pass hue. Claude calls zero. Phase 2 mein admin login, SQLite,
+background jobs aur progress tracking aayenge.

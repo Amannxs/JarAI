@@ -39,3 +39,20 @@ Open `data/runs/RUN_ID/manifest.json` and `orchestrator-note.txt` for status, co
 - Retry missing translations from a trusted local run with `python app/recover_translations.py data/runs/RUN_ID/manifest.json --spend`. This uses credits and writes a separate recovery folder.
 
 Source support alone cannot establish independent truth. Review facts, translations and reuse rights for articles and photos before publication.
+
+## Private reader API
+
+After installing requirements, run from the repository root in the activated environment.
+
+```sh
+python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+```
+
+Open http://127.0.0.1:8000/docs for interactive examples. The default folder is `data/runs`. Set `JARAI_RUNS_DIR` to the parent of saved run folders to test another collection. A fresh checkout has no saved editions. For the historical six-page sample in the development workspace, use `JARAI_RUNS_DIR=data/unlimited-test python -m uvicorn api.main:app`.
+
+- GET `/api/v1/editions` lists completed four-language demo runs.
+- GET `/api/v1/editions/{run}/{lang}` returns pages in print order. Use en, hi, mr or hinglish and preserve the story ID when switching.
+- GET `/api/v1/editions/{run}/images/{story_id}` serves the saved JPEG.
+- GET `/api/v1/editions/{run}/{lang}/pdf` downloads the saved PDF.
+
+The API uses the manifest and all four layout files. Missing PDFs or photos can have null links. Invalid languages return 422. Unknown or unavailable resources return 404. This local preview exposes machine-reviewed drafts without login. Keep it on loopback until access controls and editorial publication approval are implemented.
