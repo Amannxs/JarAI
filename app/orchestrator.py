@@ -1,5 +1,6 @@
 """Coordinate a story's editorial stages and keep an auditable status trail."""
 from concurrent.futures import ThreadPoolExecutor, as_completed
+import progress
 from datetime import datetime, timezone
 from fact_checker import FactValidationError
 
@@ -21,6 +22,7 @@ class MasterOrchestrator:
         if language is not None: entry['language'] = language
         if detail is not None: entry['detail'] = detail
         row.setdefault('stage_history', []).append(entry)
+        progress.update(stage,status,language)
 
     def checked(self, row, lang, record, english=None):
         for attempt in range(3):

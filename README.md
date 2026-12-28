@@ -1,6 +1,6 @@
 # JarAI
 
-JarAI builds source-linked English, Hindi, Marathi and Hinglish newspaper drafts for a private student demo. The current implementation runs from the command line. The REST API, dashboard and reader are planned.
+JarAI builds source-linked English, Hindi, Marathi and Hinglish newspaper drafts for a private student demo. The current implementation runs from the command line. FastAPI serves saved editions and a local admin console. The full dashboard and reader UI are planned.
 
 [Hinglish folder guide](docs/notes/58-folder-guide.txt)
 
@@ -57,8 +57,14 @@ Open http://127.0.0.1:8000/docs for interactive examples. The default folder is 
 
 The API uses the manifest and all four layout files. Missing PDFs or photos can have null links. Invalid languages return 422. Unknown or unavailable resources return 404. This local preview exposes machine-reviewed drafts without login. Keep it on loopback until access controls and editorial publication approval are implemented.
 
-## Local admin job prototype
+## Local admin console
 
-Set a random server-side `JARAI_ADMIN_TOKEN` of at least 32 characters. Start the API and run `python -m api.jobs` in a separate terminal. Authorized requests use the bearer token. POST `/api/v1/admin/runs` with a unique `request_key` to queue free collection. GET the same path or append the job ID for status. Repeat the same key to retrieve the original job. Only one job may be queued or running. The worker uses a single-host lock and marks interrupted runs after a restart.
+With the virtual environment active, run `python -m api.auth` to create an admin or reset its password. A reset revokes existing sessions. Use at least 12 characters. There are no default credentials.
 
-This prototype only collects sources without paid Claude calls. Completion means collection finished, not that an edition was generated. Per-stage progress, paid jobs and browser login remain to be implemented. Keep the API on localhost until authentication and deployment controls are completed.
+Start `python -m uvicorn api.main:app --host 127.0.0.1 --port 8000` and run `python -m api.jobs` in another terminal on the same Linux host. Open http://127.0.0.1:8000/api/v1/admin. Both processes must share the SQLite file (`JARAI_JOBS_DB`, default `data/jobs.sqlite3`) and the same `JARAI_RUNS_DIR`. Only the worker needs the Anthropic key. Keep the local demo private. Reader routes still serve machine-reviewed drafts without login.
+
+The console polls active jobs every two seconds. Collection is free. Paid generation requires explicit confirmation and uses the daily script with at most 900 requests. This is a request count, not a billing estimate. The active job shows the latest agent event and review counts. Request counts update at pipeline checkpoints. The worker records partial results in the run folder. A restarted worker marks interrupted jobs and does not replay them automatically.
+
+Under `/api/v1/admin`, POST JSON to `/login` with username and password. Send `X-JarAI-Admin: 1` on login and cookie-authenticated POSTs. POST `/logout` revokes the eight-hour session. Scripts can instead use a bearer token set via `JARAI_ADMIN_TOKEN` (at least 32 random characters). Never ship this token to the browser.
+
+POST `/runs` with a unique request_key for free collection. Paid requests also require mode "generate" and confirm_spend true. Optional max_calls accepts 1–900. GET `/runs` lists recent jobs and GET `/runs/{id}` includes progress. Reusing a key returns the same job for matching options. Conflicts return 409. A collection_complete result has no newspaper. A complete generation is available under the same ID in the private reader API.

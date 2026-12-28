@@ -1,4 +1,5 @@
-"""SQLite-backed queue for free collection runs on a single worker host."""
+"""SQLite-backed queue for collection and generation on a single worker host."""
+import json
 import os
 import sqlite3
 import subprocess
@@ -17,18 +18,28 @@ def connect():
     con.row_factory=sqlite3.Row
     con.execute('CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, request_key TEXT UNIQUE, status TEXT, created REAL, output TEXT)')
     con.execute("CREATE UNIQUE INDEX IF NOT EXISTS one_active ON jobs((1)) WHERE status IN ('queued','running')")
+    con.execute("CREATE TABLE IF NOT EXISTS admins(username TEXT PRIMARY KEY, salt BLOB, digest BLOB)")
+    con.execute("CREATE TABLE IF NOT EXISTS sessions(digest BLOB PRIMARY KEY, username TEXT, expires REAL)")
+    with con:
+        con.execute("BEGIN IMMEDIATE")
+        if 'mode' not in {r[1] for r in con.execute("PRAGMA table_info(jobs)")}:
+            con.execute("ALTER TABLE jobs ADD COLUMN mode TEXT DEFAULT 'collect'")
+            con.execute("ALTER TABLE jobs ADD COLUMN max_calls INTEGER DEFAULT 0")
     return con
 
 
-def submit(key):
+def submit(key, mode="collect", max_calls=0):
     with connect() as c:
         c.execute('BEGIN IMMEDIATE')
         row=c.execute('SELECT * FROM jobs WHERE request_key=?',(key,)).fetchone()
-        if row:return dict(row)
+        if row:
+            if (row["mode"], row["max_calls"]) != (mode, max_calls):
+                raise RuntimeError("Request key already used with different options")
+            return dict(row)
         if c.execute("SELECT 1 FROM jobs WHERE status IN ('queued','running')").fetchone():
             raise RuntimeError('A run is already active')
         identifier=uuid.uuid4().hex
-        c.execute('INSERT INTO jobs VALUES (?,?,?,?,?)',(identifier,key,'queued',time.time(),''))
+        c.execute('INSERT INTO jobs VALUES (?,?,?,?,?,?,?)',(identifier,key,'queued',time.time(),'',mode,max_calls))
         return dict(c.execute('SELECT * FROM jobs WHERE id=?',(identifier,)).fetchone())
 
 
@@ -36,26 +47,55 @@ def rows(identifier=None):
     with connect() as c:
         if identifier:
             row=c.execute('SELECT * FROM jobs WHERE id=?',(identifier,)).fetchone()
-            return dict(row) if row else None
+            if not row:
+                return None
+            result = dict(row)
+            try:
+                result["progress"] = json.loads(progress_path(identifier).read_text())
+            except (OSError, ValueError):
+                result["progress"] = None
+            return result
         return [dict(r) for r in c.execute('SELECT * FROM jobs ORDER BY created DESC LIMIT 100')]
 
 
-def run_one():
+def progress_path(identifier):
+    return DB.parent / "progress" / (identifier + ".json")
+
+
+def run_one(lock_fd=None):
     with connect() as c:
         c.execute('BEGIN IMMEDIATE')
         job=c.execute("SELECT * FROM jobs WHERE status='queued' ORDER BY created LIMIT 1").fetchone()
         if not job:return False
         c.execute("UPDATE jobs SET status='running' WHERE id=?",(job['id'],))
-    folder=ROOT/'data'/'job-runs'/job['id']
-    folder.mkdir(parents=True,exist_ok=True)
-    # Fixed free-mode command. Paid execution will be integrated separately.
+    identifier = job["id"]
+    root = Path(os.getenv("JARAI_RUNS_DIR", ROOT/"data/runs")).resolve()
+    folder = root / identifier
+    status, output = "failed", ""
     try:
-        result=subprocess.run([sys.executable,str(ROOT/'app/pipeline.py'),'--today','--official','--limit','48','--languages','en','hi','mr','hinglish','--output',str(folder)],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-        manifests=list(folder.glob('*/manifest.json'))
-        output=manifests[0].parent.name if len(manifests)==1 else ''
-        status='complete' if result.returncode==0 else 'failed'
-    except OSError:
-        status,output='failed',''
+        progress = progress_path(identifier)
+        progress.parent.mkdir(parents=True, exist_ok=True)
+        env = dict(os.environ, JARAI_PROGRESS=str(progress), JARAI_JOB_ID=identifier)
+        env.pop("JARAI_ADMIN_TOKEN", None)
+        command = [str(ROOT/"scripts/daily_edition.sh"), "--output", str(root)]
+        if job["mode"] == "generate":
+            if not env.get("ANTHROPIC_API_KEY"):
+                progress.write_text(json.dumps({"stage":"configuration","error":"Missing Anthropic key"}))
+                raise ValueError("Missing key")
+            command.extend(["--spend", "--max-calls", str(job["max_calls"])])
+        else:
+            env.pop("ANTHROPIC_API_KEY", None)
+        result = subprocess.run(command, cwd=ROOT, env=env, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL, pass_fds=() if lock_fd is None else (lock_fd,))
+        report = json.loads((folder/"manifest.json").read_text())
+        output = identifier
+        expected = "complete" if job["mode"] == "generate" else "collection_complete"
+        if result.returncode == 0 and report.get("run_status") == expected:
+            status = expected
+        elif report.get("run_status") == "incomplete" and not report.get("fatal_error"):
+            status = "incomplete"
+    except (OSError, ValueError):
+        pass
     with connect() as c:c.execute('UPDATE jobs SET status=?,output=? WHERE id=?',(status,output,job['id']))
     return True
 
@@ -68,7 +108,7 @@ def main():
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         with connect() as c:c.execute("UPDATE jobs SET status='interrupted' WHERE status='running'")
         while True:
-            if not run_one():time.sleep(2)
+            if not run_one(lock.fileno()):time.sleep(2)
 
 
 if __name__=='__main__':main()

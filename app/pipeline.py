@@ -1,5 +1,6 @@
 """Build a source-linked draft edition from live feeds. API calls are paid."""
 import argparse
+import progress
 import base64
 import concurrent.futures
 import datetime as dt
@@ -374,15 +375,21 @@ def main():
     requests = Requests(ROOT/'data'/'model-cache', (None if args.unlimited_calls else args.max_calls) if args.spend else 0)
     if not 1<=args.limit<=100 or not 1<=args.hours<=720: p.error('limit must be 1–100 and hours 1–720')
     if args.spend and not os.getenv('ANTHROPIC_API_KEY'): p.error('ANTHROPIC_API_KEY missing')
-    folder=args.output/dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
+    job_id=os.getenv('JARAI_JOB_ID')
+    if job_id and not re.fullmatch('[a-f0-9]{32}',job_id):
+        p.error('Invalid job ID')
+    folder=args.output/(job_id or dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ'))
     folder.mkdir(parents=True,exist_ok=False)
     report={'paid':args.spend,'stories':[], 'source_errors':[], 'model':MODEL, 'run_status':'incomplete'}
     try:
+        progress.update("collection")
         rows,errors,audit=collect(args.hours,today=args.today,include_audit=True,include_private=not args.exclude_private_sources,include_official=args.official)
+        progress.update("ranking", collected=len(rows))
         for row in rows: row['category']=category(row)
         india=dt.timezone(dt.timedelta(hours=5,minutes=30))
         references=[r for r in rows if r['publisher'] in official_sources.FEEDS]
         ranked=rank([r for r in rows if r['publisher'] not in official_sources.FEEDS], today=dt.datetime.now(india).date())
+        progress.update("retrieval")
         evidence_index=build_evidence_index(ranked+references)
         index_hash=save_evidence_index(evidence_index,folder/'evidence-index.json')
         scoped={}
@@ -417,6 +424,7 @@ def main():
                 'with_candidates':sum(bool(r['comparison_sources']) for r in rows),
                 'with_official_candidates':sum(any(c['official'] for c in r['comparison_sources']) for r in rows)}
         update_counts()
+        progress.update("selection","complete",selected=len(rows))
         report.update({'ranking':ranking_audit,'evidence_index':{'file':'evidence-index.json','sha256':index_hash,'version':evidence_index['version']},'collected':len(rows),'preprocessing':audit,'source_errors':errors,'model':MODEL,'paid':args.spend,'stories':rows})
         for row in rows:
             row['editions']={}
@@ -441,6 +449,7 @@ def main():
                     return f"{row['id']} processing: {type(exc).__name__}"
 
             def checkpoint():
+                progress.update("checkpoint","saved",sent=requests.calls,reused=requests.hits)
                 report['requests']=dict(sent=requests.calls, reused=requests.hits, limit=requests.maximum)
                 (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
 
@@ -517,6 +526,7 @@ def main():
         report['requests'] = dict(sent=requests.calls, reused=requests.hits, limit=requests.maximum)
         (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
         if args.spend:
+            progress.update("layout")
             publish_shared(report,folder,args.languages)
             (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
         print(json.dumps({'folder':str(folder),'stories':len(rows),'drafts':sum(len(r['editions']) for r in rows),'errors':errors},ensure_ascii=False))
@@ -529,6 +539,7 @@ def main():
         report['requests'] = dict(sent=requests.calls, reused=requests.hits, limit=requests.maximum)
         (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
         write_note(folder, report)
+        progress.update("finished",report["run_status"],sent=requests.calls,reused=requests.hits,pages=report.get("pages",{}))
     if report['run_status']=='incomplete':
         sys.exit(1)
 

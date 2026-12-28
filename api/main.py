@@ -98,6 +98,8 @@ def create_app(root: Path):
     app = FastAPI(title="JarAI private reader", version="1.0")
     root = root.resolve()
     from api.admin import router
+    from api.auth import router as auth_router
+    app.include_router(auth_router)
     app.include_router(router)
 
     def load(run):

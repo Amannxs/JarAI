@@ -1,0 +1,22 @@
+JarAI Phase 2 | Admin login, live progress aur paid generation
+
+Project ki virtual environment activate karo. python -m api.auth se apna
+admin account banao. Koi default password nahi hai. Password hash SQLite
+mein save hota hai. Login session 8 ghante ka hai.
+
+Pehle terminal mein python -m uvicorn api.main:app chalao.
+Dusre terminal mein python -m api.jobs chalao.
+Browser mein http://127.0.0.1:8000/api/v1/admin kholo.
+
+Collect news free hai. Generate four editions ke liye confirmation aur worker
+mein ANTHROPIC_API_KEY chahiye. Browser se maximum 900 requests allowed hain.
+Request count bill ka amount nahi hai.
+
+Active run ka latest agent event aur review counts har 2 second mein refresh
+hote hain. Request counts checkpoints par update hote hain. Job ID se saved
+output milta hai. Interrupted paid job automatically restart nahi hoti.
+
+Temporary browser login, free collection aur logout test kiya. 174 entries
+collection ke baad mili aur 48 select hui. Claude calls zero. Paid worker
+ko simulated result se test kiya. Live paid generation abhi test nahi hua.
+Reader routes abhi local demo ke liye hain. Full dashboard Phase 3 mein hai.

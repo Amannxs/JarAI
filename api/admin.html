@@ -1,0 +1,80 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JarAI · Newsroom</title>
+<style>
+*{box-sizing:border-box}body{margin:6vh auto;padding:20px;max-width:760px;background:#faf8f2;color:#24221d;font:16px/1.5 system-ui}
+header{display:flex;justify-content:space-between;align-items:center;border-block:3px double;padding:12px 0}
+b,h1{font-family:Georgia,serif}b{font-size:38px}span{color:#972a21}h1{font-size:30px}
+form{max-width:380px}input,button{font:inherit;padding:10px 14px;border:1px solid #aaa;border-radius:5px}
+input{display:block;width:100%;margin:4px 0 16px}button{background:#25231f;color:white;cursor:pointer;margin:4px 0}
+#paid{background:#92271d}button:disabled{opacity:.55}article{border-top:1px solid #bcb6ab;padding:14px 0}
+small{display:block;color:#615d55}#message{color:#92271d}a{color:#92271d}
+</style>
+<header><b>Jar<span>AI</span></b> NEWSROOM <button id="out" hidden>Sign out</button></header>
+<p role="alert" id="message"></p>
+<form id="login"><h1>Admin sign in</h1><label>Username<input name="username" autocomplete="username" required></label>
+<label>Password<input type="password" name="password" autocomplete="current-password" required></label><button>Sign in</button></form>
+<main hidden><h1>Daily edition</h1>
+<button id="free">Collect news · Free</button> <button id="paid">Generate four editions · Paid</button>
+<small>Paid generation uses Claude. Maximum 900 requests per run.</small>
+<h2>Recent runs</h2><div id="list"></div></main>
+<script>
+const $=s=>document.querySelector(s), base='/api/v1/admin'
+let timer, pending=false
+function session(active){
+ $('main').hidden=$('#out').hidden=!active
+ $('#login').hidden=active
+ if(!active){clearTimeout(timer);$('#list').replaceChildren()}
+}
+async function api(path,data){
+ const r=await fetch(base+path,{method:data?'POST':'GET',headers:{'Content-Type':'application/json','X-JarAI-Admin':'1'},body:JSON.stringify(data)})
+ if(r.status===401){session(false);throw Error(path==='/login'?'Invalid username or password':'Sign in to continue')}
+ if(!r.ok)throw Error(r.status===409?'Another run is active.':'Request failed. Check the worker and try again.')
+ return r.json()
+}
+function error(e){$('#message').textContent=e.message}
+async function refresh(){
+ clearTimeout(timer)
+ const rows=await api('/runs')
+ session(true)
+ const active=rows.find(r=>['queued','running'].includes(r.status))
+ const latest=active||rows[0]
+ if(latest)Object.assign(latest,await api('/runs/'+latest.id))
+ $('#free').disabled=$('#paid').disabled=pending||!!active
+ $('#list').textContent=rows.length?'':'No runs yet.'
+ for(const row of rows){
+  const item=document.createElement('article'), info=document.createElement('small')
+  item.textContent=row.mode+' · '+row.status+' · '+new Date(row.created*1000).toLocaleString()
+  info.textContent=row.id
+  item.append(info)
+  if(row===latest&&row.progress){
+   const p=row.progress,line=document.createElement('p')
+   line.textContent=[p.stage,p.language,p.status].filter(Boolean).join(' · ')+' — Reviews passed '+JSON.stringify(p.approved||{})+' · Requests '+(p.sent||0)
+   line.textContent+=' · Collected '+(p.collected??'–')+' · Selected '+(p.selected??'–')
+   if(p.error)line.textContent=p.error
+   item.append(line)
+  }
+  $('#list').append(item)
+ }
+ timer=setTimeout(()=>refresh().catch(error),active?2000:10000)
+}
+$('#login').onsubmit=async e=>{
+ e.preventDefault()
+ try{await api('/login',Object.fromEntries(new FormData(e.target)));e.target.reset();$('#message').textContent='';await refresh()}catch(e){error(e)}
+}
+$('#out').onclick=async()=>{try{await api('/logout',{});session(false)}catch(e){error(e)}}
+async function start(paid){
+ if(pending||paid&&!confirm('Spend Anthropic credits for up to 900 requests?'))return
+ pending=true
+ try{
+  const mode=paid?'generate':'collect',key=sessionStorage.getItem(mode)||crypto.randomUUID()
+  sessionStorage.setItem(mode,key)
+  await api('/runs',{mode,request_key:key,confirm_spend:paid})
+  sessionStorage.removeItem(mode)
+  $('#message').textContent=''
+ }catch(e){error(e)}finally{pending=false;refresh().catch(error)}
+}
+$('#paid').onclick=()=>start(true)
+$('#free').onclick=()=>start(false)
+refresh().catch(e=>{if(!$('main').hidden)error(e)})
+</script></html>
