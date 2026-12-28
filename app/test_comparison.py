@@ -27,7 +27,7 @@ class ComparisonTests(unittest.TestCase):
             self.assertEqual(data['evidence'][0]['role'],'primary')
             self.assertTrue(data['evidence'][1]['official'])
             self.assertEqual(data['evidence'][1]['role'],'candidate')
-            return json.dumps(dict(claims=[dict(index=0,status='supported',reason='Test',
+            return json.dumps(dict(claims=[dict(index=0,status='supported',reason='Test',material_elements=['bank statement'],
                                                 evidence=[extra[0]['id']])])),{}
         with patch.object(pipeline,'ask',side_effect=ask):
             result=pipeline.make_master().fact_check(row,english)

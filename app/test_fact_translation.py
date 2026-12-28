@@ -61,7 +61,7 @@ class IntegratedFlowTests(unittest.TestCase):
         evidence={'id':'p','source_id':'a','url':row['source'],'date':row['date'],'publisher':'A','passage':'A school was proposed.'}
         claim={'text':'A school was proposed.','evidence':['p']}
         english={'draft':{'headline':claim,'sentences':[claim]},'evidence':[evidence],'status':'pending'}
-        verdict={'claims':[{'index':i,'status':'supported','evidence':['p'],'reason':'Supported'} for i in range(2)]}
+        verdict={'claims':[{'index':i,'status':'supported','evidence':['p'],'reason':'Supported','material_elements':['school']} for i in range(2)]}
         def fake_ask(payload):
             inp=json.loads(payload['messages'][0]['content'])
             self.assertEqual(inp['evidence'][0]['url'],row['source'])
@@ -73,3 +73,24 @@ class IntegratedFlowTests(unittest.TestCase):
         self.assertTrue(row['editions']['en']['fact_check']['all_supported'])
         self.assertEqual(row['editions']['hi']['translated_from'],'en')
         self.assertEqual([s['status'] for s in row['stage_history'] if s['stage']=='fact_check'],['started','source_supported'])
+
+class MaterialFactTests(unittest.TestCase):
+    def test_structured_elements_and_unresolved_claim(self):
+        evidence={'id':'p','source_id':'a','url':'https://example.org/a','date':'2026-12-27',
+                  'publisher':'Test','passage':'A proposed school has 200 places.'}
+        headline={'text':'School proposed','evidence':['p']}
+        body={'text':'A school with 200 places is proposed.','evidence':['p']}
+        record={'evidence':[evidence],'draft':{'headline':headline,'sentences':[body]}}
+        def fake(payload):
+            data=json.loads(payload['messages'][0]['content'])
+            self.assertEqual(data['claims'],['School proposed','A school with 200 places is proposed.'])
+            schema=payload['output_config']['format']['schema']
+            self.assertIn('material_elements',schema['properties']['claims']['items']['required'])
+            self.assertIn('Equivalent translations',payload['system'])
+            return json.dumps({'claims':[
+                {'index':0,'status':'supported','evidence':['p'],'reason':'Proposed school','material_elements':['school','proposed']},
+                {'index':1,'status':'insufficient','evidence':[],'reason':'Capacity unresolved','material_elements':['200 places']}
+            ]}),{}
+        result=check({},record,[],fake,'claude-haiku-5-5')
+        self.assertFalse(result['all_supported'])
+        self.assertEqual(result['claims'][1]['material_elements'],['200 places'])
