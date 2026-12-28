@@ -1,5 +1,6 @@
 """Group reviewed articles and measure their actual printed height in Chromium."""
 from html import escape
+from edition_plan import balanced_pages
 import json
 import re
 from playwright.sync_api import sync_playwright
@@ -131,7 +132,8 @@ PACK = """groups => {
      const lead = pages.length===0 || desk==='Sports';
      const layout = [];
      let minStories = remaining.length;
-     for (let size=25;size>=18;size--) {
+     const maxSize=lead ? 27 : 31;
+     for (let size=maxSize;size>=18;size--) {
        main.replaceChildren();
        main.style.fontSize=size+'px';
        layout.length=0;
@@ -168,7 +170,7 @@ PACK = """groups => {
        if(size===18 && minStories===remaining.length && remaining.length>=6 &&
           remaining.length-layout.length<=2){
          minStories=Math.ceil(remaining.length*0.55);
-         size=26;
+         size=maxSize+1;
        }
      }
      if(!layout.length) throw Error('Article too tall for print');
@@ -204,7 +206,7 @@ def print_edition(cards, rows, label, language, folder, groups=None):
         page.emulate_media(media='print')
         page.set_content(document,wait_until='load')
         page.evaluate('document.fonts.ready')
-        pages=page.evaluate(PACK,groups if groups is not None else sections(rows))
+        pages=page.evaluate(PACK,groups if groups is not None else balanced_pages(sections(rows)))
         (folder/(language+'.html')).write_text(page.content(),encoding='utf8')
         page.pdf(path=str(folder/(language+'.pdf')),print_background=True,prefer_css_page_size=True)
         browser.close()

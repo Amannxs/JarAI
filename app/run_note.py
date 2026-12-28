@@ -19,6 +19,8 @@ def make_note(report):
            f"Collected after filtering: {audit.get('accepted',len(rows))}. Duplicates removed: {audit.get('duplicates',0)}. Invalid: {audit.get('invalid',0)}.",
            f"Selected stories: {len(rows)}. Image successfully loaded: {images}.",
            f"English drafts: {editions.get('en',0)}. Source check supported all claims: {supported}."]
+    if 'duplicate_reports' in report:
+        lines.append(f"Similar reports skipped before drafting: {len(report['duplicate_reports'])}.")
     if 'recovery_attempts' in report:
         lines[3]='Flow: saved English master -> missing translation review -> repair -> shared PDF'
         lines.append('Recovery run. Purane drafts aur history reuse hue. Is run mein missing translations try kiye: '+
@@ -55,7 +57,7 @@ def make_note(report):
     lines.append('Blocked translations: '+str(sum(v for (stage,state),v in statuses.items() if stage=='translation' and state=='blocked')))
     if report.get('pages') is not None:
         lines.append('PDF pages: '+', '.join(f'{lang}={pages}' for lang,pages in report['pages'].items()))
-        lines.append('Minimum page target: '+('met' if report.get('page_target',{}).get('met') else 'not met'))
+        lines.append('Page target (8-10): '+('met' if report.get('page_target',{}).get('met') else 'not met'))
     else:
         lines.append('PDFs: not generated in this run.')
     lines.append(f"Model requests sent: {req.get('sent',0)}. Cached responses reused: {req.get('reused',0)}. Request cap: {req.get('limit',0)}.")

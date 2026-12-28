@@ -27,6 +27,7 @@ import private_feeds
 import comparison
 import official_sources
 from ranking import rank, matching
+from edition_plan import unique_reports, MIN_PAGES, MAX_PAGES
 from review_agent import review
 from credit_control import Requests, CallLimit
 from evidence_index import build as build_evidence_index, save as save_evidence_index, search as search_evidence_index
@@ -341,7 +342,11 @@ def publish_shared(report,folder,languages):
             raise ValueError('Could not synchronize page layouts')
         groups=largest
     report['parity']['pages']=[[selected[i]['id'] for i in ids] for _,ids in plans[0]] if plans else []
-    report['page_target']={'minimum':5,'preferred':6,'met':all(n>=5 for n in report['pages'].values())}
+    sizes=set(report['pages'].values())
+    if len(sizes)!=1 or sizes!={len(report['parity']['pages'])}:
+        raise ValueError('Edition page counts disagree')
+    report['page_target']={'minimum':MIN_PAGES,'maximum':MAX_PAGES,
+                           'met':MIN_PAGES<=len(report['parity']['pages'])<=MAX_PAGES}
 
 
 def main():
@@ -376,8 +381,6 @@ def main():
         india=dt.timezone(dt.timedelta(hours=5,minutes=30))
         references=[r for r in rows if r['publisher'] in official_sources.FEEDS]
         ranked=rank([r for r in rows if r['publisher'] not in official_sources.FEEDS], today=dt.datetime.now(india).date())
-        ranking_audit=[{'id':r['id'], 'ranking':r['ranking'], 'selected':i<args.limit} for i,r in enumerate(ranked)]
-        rows=ranked[:args.limit]
         evidence_index=build_evidence_index(ranked+references)
         index_hash=save_evidence_index(evidence_index,folder/'evidence-index.json')
         scoped={}
@@ -391,6 +394,9 @@ def main():
                 row['event_id']=events[row['id']]
             report['semantic']={k:info[k] for k in ('stories','passages','candidates')}
             report['semantic']['events_file']='events.json'
+        ranked,report['duplicate_reports']=unique_reports(ranked)
+        ranking_audit=[{'id':r['id'], 'ranking':r['ranking'], 'selected':i<args.limit} for i,r in enumerate(ranked)]
+        rows=ranked[:args.limit]
         links=comparison.matches(evidence_index,info['events'])
         comparisons={}
         def attach_sources(row):
