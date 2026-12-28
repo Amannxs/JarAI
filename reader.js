@@ -11,6 +11,7 @@ const languages = {
   hinglish: "Hinglish",
 };
 const local = location.pathname.startsWith("/reader/");
+const issue = document.documentElement.dataset.issue;
 const api = "/api/v1/editions";
 let lang = "en",
   page = 1,
@@ -31,6 +32,7 @@ function reset() {
 }
 async function get(url) {
   const r = await fetch(url);
+  if (r.status === 401) location.replace("/api/v1/admin");
   if (!r.ok) throw Error();
   return r.json();
 }
@@ -39,16 +41,16 @@ async function load() {
   try {
     const result = local
       ? await get(api + "/" + $("archive").value + "/" + lang)
-      : sample(lang);
+      : issue ? await get("./" + issue + "/" + lang + ".json") : sample(lang);
     if (current !== version) return;
     edition = result;
     document.documentElement.lang = lang === "hinglish" ? "hi-Latn" : lang;
-    $("date").textContent = local
+    $("date").textContent = local || issue
       ? result.dates.join(" · ")
       : "Harbour City • Special issue";
     $("label").textContent = local
       ? "Private draft"
-      : "Demo · Fictional stories";
+      : issue ? "AI-generated student edition" : "Demo · Fictional stories";
     $("print").textContent = result.pdf_url ? "Download PDF" : "Print page";
     draw();
   } catch {
@@ -137,12 +139,17 @@ $("archive").onchange = () => {
   load();
 };
 $("size").onclick = () => document.body.classList.toggle("large");
-$("print").onclick = () =>
-  edition?.pdf_url ? location.assign(edition.pdf_url) : window.print();
+$("print").onclick = () => {
+  if (!edition?.pdf_url) return window.print();
+  const link = node("a", "");
+  link.href = edition.pdf_url;
+  link.download = "JarAI-" + edition.dates.join("-") + "-" + edition.language + ".pdf";
+  link.click();
+};
 async function init() {
   const runs = local
     ? await get(api)
-    : [{ id: "sample", dates: ["Demo edition"] }];
+    : issue ? [{ id: issue, dates: [issue] }] : [{ id: "sample", dates: ["Demo edition"] }];
   if (!runs.length) {
     $("section").textContent = "No completed editions available";
     return;
