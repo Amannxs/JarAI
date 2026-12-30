@@ -21,13 +21,15 @@ def build_request(row, passages, model):
         ids.add(p['id'])
         entries.append({'id':p['id'],'text':p['passage'],'source':p['url'],
                         'publisher':p.get('publisher',''),'date':p.get('date','')})
-    payload = {'model':model,'max_tokens':1200,'temperature':0,'system':EDITORIAL_RULES,
+    payload = {'model':model,'max_tokens':2200,'temperature':0,'system':EDITORIAL_RULES.replace('1 to 6 sentences', '1 to 10 sentences'),
             'messages':[{'role':'user','content':json.dumps(entries,ensure_ascii=False)}]}
 
     if model == 'claude-haiku-5-5':
         payload['output_config'] = draft_format()
-        payload['system'] += (' Write a compact news brief. Translate the strongest explicit statement closely, '
-                              'using only one or two sentences for short feeds. Prefer body passages over titles. '
+        payload['system'] += (' Write like a professional newspaper reporter. Open with a clear lead explaining the main development, '
+                              'then develop the story with distinct relevant details and attributed statements from the supplied evidence. '
+                              'When the source has enough detail, aim for 150 to 250 words across up to 10 sentences. '
+                              'For sparse sources write only what is supported, even if the result is short. Prefer body passages over titles. '
                               'Do not infer event dates from metadata or details from URLs. Avoid redundant '
                               'descriptions of the report or publisher. Keep claims as narrow as the evidence. OUTPUT ALL TEXT IN ENGLISH ONLY, even for Marathi and Hindi sources.')
     return payload

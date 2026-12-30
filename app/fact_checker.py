@@ -55,7 +55,7 @@ def check(row, record, candidates, ask, model):
     claims=[record['draft']['headline'],*record['draft']['sentences']]
     data={'claims':[c['text'] for c in claims], 'evidence':evidence,
           'warning':'Other source matches are unverified candidates, not independent confirmations.'}
-    payload={'model':model,'max_tokens':1600,'temperature':0,'system':RULES,
+    payload={'model':model,'max_tokens':3000,'temperature':0,'system':RULES,
              'messages':[{'role':'user','content':json.dumps(data,ensure_ascii=False)}]}
     if model=='claude-haiku-5-5':
         payload['output_config']=fact_format()

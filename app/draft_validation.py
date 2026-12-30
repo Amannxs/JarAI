@@ -4,7 +4,7 @@
 def validate(output, allowed):
     if not isinstance(output, dict) or set(output) != {"headline", "sentences"}:
         raise ValueError("Expected headline and sentences")
-    if not isinstance(output["sentences"], list) or not 1 <= len(output["sentences"]) <= 6:
+    if not isinstance(output["sentences"], list) or not 1 <= len(output["sentences"]) <= 10:
         raise ValueError("Invalid sentence count")
     for item in [output["headline"], *output["sentences"]]:
         if not isinstance(item, dict) or set(item) != {"text", "evidence"}:

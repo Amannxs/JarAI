@@ -1,0 +1,14 @@
+JarAI daily schedule aur newspaper editor
+
+GitHub Actions ka manual workflow news collect, RAG, Claude review aur
+chaar editions generate karne ke liye banaya hai. Daily schedule disabled
+hai. GitHub secret access HTTP 403 se block hai. Dashboard se schedule
+control abhi available nahi hai. Sirf complete edition
+checks pass hone par GitHub Pages update hota hai. Failed run ka data
+7 din tak Actions artifact mein rahega. API requests ki limit nahi hai.
+Har run Claude credits use karega. GitHub scheduling delay ho sakti hai.
+
+Editor ko source mein sufficient detail hone par 150–250 words aur up to
+10 evidence-linked sentences ka target diya hai. Chhote sources par short
+report rahegi. Correction aur fact checker ki limits adjust ki hain.
+92 automated tests pass hue. Paid editorial quality test abhi nahi hua.
