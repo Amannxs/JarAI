@@ -38,12 +38,14 @@ async function get(url) {
 }
 async function load() {
   const current = ++version;
+  $("print").disabled = true;
   try {
     const result = local
       ? await get(api + "/" + $("archive").value + "/" + lang)
-      : issue ? await get("./" + issue + "/" + lang + ".json") : sample(lang);
+      : issue ? await get("./" + $("archive").value + "/" + lang + ".json") : sample(lang);
     if (current !== version) return;
     edition = result;
+    $("print").disabled = false;
     document.documentElement.lang = lang === "hinglish" ? "hi-Latn" : lang;
     $("date").textContent = local || issue
       ? result.dates.join(" · ")
@@ -136,6 +138,11 @@ function draw() {
 $("query").oninput = draw;
 $("archive").onchange = () => {
   reset();
+  if (issue) {
+    const url = new URL(location.href);
+    url.searchParams.set("date", $("archive").value);
+    history.replaceState(null, "", url);
+  }
   load();
 };
 $("size").onclick = () => document.body.classList.toggle("large");
@@ -146,10 +153,21 @@ $("print").onclick = () => {
   link.download = "JarAI-" + edition.dates.join("-") + "-" + edition.language + ".pdf";
   link.click();
 };
+async function publicIssues() {
+  let dates = [];
+  try {
+    const archive = await get("./archive.json");
+    dates = archive.filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date));
+  } catch {
+    // Older exports contain only the embedded issue date.
+  }
+  return [...new Set([...dates, issue])].sort().reverse()
+    .map((id) => ({ id, dates: [id] }));
+}
 async function init() {
   const runs = local
     ? await get(api)
-    : issue ? [{ id: issue, dates: [issue] }] : [{ id: "sample", dates: ["Demo edition"] }];
+    : issue ? await publicIssues() : [{ id: "sample", dates: ["Demo edition"] }];
   if (!runs.length) {
     $("section").textContent = "No completed editions available";
     return;
@@ -161,6 +179,10 @@ async function init() {
         r.id,
       ),
     );
+  if (issue) {
+    const requested = new URLSearchParams(location.search).get("date");
+    if (runs.some((run) => run.id === requested)) $("archive").value = requested;
+  }
   await load();
 }
 init().catch(() => {
