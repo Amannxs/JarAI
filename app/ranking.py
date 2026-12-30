@@ -39,6 +39,10 @@ def score(row, today):
     # A source fragment longer than the title offers more context. No photo bonus.
     if sum(len(p) for p in row.get('fragments',[])[1:])>=200:
         signals.append({'name':'source_detail','points':1,'detail':'source text at least 200 characters'})
+    words = sum(len(p.split()) for p in dict.fromkeys(row.get('fragments', [])[1:]) if p != row['title'])
+    if words >= 100:
+        signals.append({'name':'reporting_depth','points':2 if words >= 180 else 1,
+                        'detail':f'{words} source words beyond headline'})
     return {'score':sum(s['points'] for s in signals),'signals':signals,
             'note':'Heuristic for editorial review, not verified importance'}
 

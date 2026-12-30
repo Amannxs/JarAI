@@ -18,6 +18,13 @@ class FeedTests(unittest.TestCase):
         self.assertEqual(rows[0]['date'],'2026-12-27')
         self.assertEqual(rows[1]['content_scope'],'headline_only')
         self.assertEqual(rows[0]['reuse_status'],'private_demo_user_requested_rights_unverified')
+    def test_full_feed_body_and_short_summary(self):
+        body = b'<content:encoded xmlns:content="http://purl.org/rss/1.0/modules/content/"><![CDATA[<p>School starts Monday.</p><p>Registration closes on Friday.</p>]]></content:encoded>'
+        for raw, expected in [(RSS, 'Source summary here.'),
+                              (RSS.replace(b'<media:thumbnail',body+b'<media:thumbnail'), 'School starts Monday. Registration closes on Friday.')]:
+            row=parse(raw,'BBC','International','world','https://example.org/feed',normalize)[0]
+            self.assertEqual(row['fragments'][1],expected)
+
     def test_image_rejects_untrusted_host(self):
         item=ElementTree.fromstring('<item><enclosure type="image/jpeg" url="https://example.org/a.jpg" /></item>')
         self.assertEqual(image_from(item),'')

@@ -81,9 +81,13 @@ def parse(raw,publisher,region,category,feed_url,normalize):
         except (TypeError,ValueError,OverflowError,AttributeError): continue
         desc=html.unescape(item.findtext('description',''))
         desc=' '.join(re.sub(r'<[^>]*>',' ',desc).split())
-        row=normalize(title,desc or title,url,date,publisher,region,image_from(item))
+        # Some publishers include the article itself alongside a short teaser.
+        raw_body = item.findtext('{http://purl.org/rss/1.0/modules/content/}encoded', '') or ''
+        body = ' '.join(re.sub(r'<[^>]*>', ' ', html.unescape(raw_body)).split())
+        use_body = len(body.split()) > len(desc.split()) and len(body) > 30
+        row=normalize(title,body if use_body else desc or title,url,date,publisher,region,image_from(item))
         if row:
-            row.update(feed_category=category,feed_url=feed_url,content_scope='rss_description' if desc else 'headline_only',
+            row.update(feed_category=category,feed_url=feed_url,content_scope='rss_content' if use_body else 'rss_description' if desc else 'headline_only',
                        reuse_status='private_demo_user_requested_rights_unverified')
             rows.append(row)
     return rows

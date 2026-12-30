@@ -53,8 +53,8 @@ def normalize(title, body, url, date, publisher, region, photo=''):
     if not title or not body or urlsplit(url).scheme != 'https' or not date:
         return None
     fragments = [clean(title)] + [p.strip() for p in body.split('\n') if len(p.strip()) > 30][:11]
-    if not fragments:
-        return None
+    if len(fragments)==1 and clean(body) and clean(body)!=fragments[0]:
+        fragments.append(clean(body))
     return {'id':hashlib.sha256(url.encode()).hexdigest()[:16], 'title':clean(title),
             'fragments':fragments, 'source':url, 'date':date, 'publisher':publisher,
             'region':region, 'photo':photo}

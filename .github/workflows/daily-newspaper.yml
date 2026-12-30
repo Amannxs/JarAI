@@ -21,6 +21,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    permissions:
+      contents: read
     env:
       GENERATE: ${{ github.event_name == 'schedule' || inputs.generate == true }}
     steps:
@@ -35,6 +37,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install print and retrieval tools
+        if: env.GENERATE == 'true'
         run: |
           python -m pip install -r requirements.txt -r requirements-semantic.txt
           sudo apt-get update
@@ -49,28 +52,41 @@ jobs:
           export JARAI_JOB_ID=$(python -c 'import uuid; print(uuid.uuid4().hex)')
           scripts/daily_edition.sh --spend --unlimited-calls
           python -m scripts.export_reader "data/runs/$JARAI_JOB_ID" public
-      - name: Restore existing public issue without Claude
-        if: env.GENERATE != 'true'
-        uses: actions/checkout@v4
+      - uses: actions/upload-artifact@v4
+        if: env.GENERATE == 'true'
         with:
-          ref: gh-pages
-          path: public
-          persist-credentials: false
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: public
+          name: public-issue
+          path: public/
+          if-no-files-found: error
+          retention-days: 7
   publish:
     needs: prepare
     runs-on: ubuntu-latest
     permissions:
+      contents: write
       pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/configure-pages@v5
+      - uses: actions/checkout@v4
         with:
-          enablement: true
-      - id: deployment
-        uses: actions/deploy-pages@v4
+          ref: gh-pages
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'schedule' || inputs.generate == true
+        with:
+          name: public-issue
+      - name: Save the issue on the approved publishing branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html reader.js paper.css 20??-??-??
+          if ! git diff --cached --quiet; then
+            git commit -m 'Publish daily JarAI edition'
+            git push origin HEAD:gh-pages
+          fi
+      - name: Request a Pages build from gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh api "repos/$GITHUB_REPOSITORY/pages" --silent; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/pages" -f build_type=legacy -f 'source[branch]=gh-pages' -f 'source[path]=/'
+          fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
