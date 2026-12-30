@@ -1,58 +1,76 @@
 name: Daily JarAI newspaper
 on:
-  # Add the daily cron after the GitHub secret and write permissions are configured.
+  schedule:
+    - cron: '30 2 * * *' # 08:00 IST
   workflow_dispatch:
+    inputs:
+      generate:
+        description: Generate a new issue with paid Claude calls
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ['.github/workflows/daily-newspaper.yml']
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: daily-newspaper
   cancel-in-progress: false
 jobs:
-  generate:
+  prepare:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 120
+    env:
+      GENERATE: ${{ github.event_name == 'schedule' || inputs.generate == true }}
     steps:
+      - name: Check repository secret without spending credits
+        env:
+          HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+        run: test "$HAS_KEY" = true
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install dependencies
+      - name: Install print and retrieval tools
         run: |
           python -m pip install -r requirements.txt -r requirements-semantic.txt
           sudo apt-get update
           sudo apt-get install -y fonts-noto-core fonts-liberation
-          sudo ln -sf /usr/bin/google-chrome-stable /usr/bin/chromium
-      - name: Prepare RAG model
-        run: python app/semantic.py --setup
-      - name: Generate today's four editions
+          sudo ln -sf "$(command -v google-chrome)" /usr/bin/chromium
+          python app/semantic.py --setup
+      - name: Generate and validate today's issue
+        if: env.GENERATE == 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          JARAI_JOB_ID: ${{ github.run_id }}
         run: |
-          test -n "$ANTHROPIC_API_KEY"
           export JARAI_JOB_ID=$(python -c 'import uuid; print(uuid.uuid4().hex)')
-          echo "JARAI_JOB_ID=$JARAI_JOB_ID" >> "$GITHUB_ENV"
           scripts/daily_edition.sh --spend --unlimited-calls
-      - name: Check and export completed issue
-        run: |
-          python scripts/check_editions.py "data/runs/$JARAI_JOB_ID"
-          git clone --branch gh-pages --single-branch "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$RUNNER_TEMP/pages"
-          python -m scripts.export_reader "data/runs/$JARAI_JOB_ID" "$RUNNER_TEMP/pages"
-          cd "$RUNNER_TEMP/pages"
-          git config user.name github-actions\[bot\]
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add index.html reader.js paper.css 20??-??-??
-          if ! git diff --cached --quiet; then
-            git commit -m 'Publish daily JarAI edition'
-            git push origin HEAD:gh-pages
-          fi
-        env:
-          GH_TOKEN: ${{ github.token }}
-      - name: Preserve run for inspection
-        if: always()
-        uses: actions/upload-artifact@v4
+          python -m scripts.export_reader "data/runs/$JARAI_JOB_ID" public
+      - name: Restore existing public issue without Claude
+        if: env.GENERATE != 'true'
+        uses: actions/checkout@v4
         with:
-          name: jarai-run-${{ github.run_id }}
-          path: data/runs/
-          retention-days: 7
-          if-no-files-found: ignore
+          ref: gh-pages
+          path: public
+          persist-credentials: false
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+  publish:
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - id: deployment
+        uses: actions/deploy-pages@v4
