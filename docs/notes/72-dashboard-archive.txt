@@ -1,0 +1,7 @@
+Private dashboard | Saved editions
+
+Overview ke dropdown mein 28, 29 aur 30 December 2026 ki reports hain.
+Date wale archive folder ki edition date dikhayi hai. Baaki runs ka
+generation time dikhata hai. Edition status mein final stories aur pages
+dekho. Run issues mein excluded candidates ki errors bhi dikh sakti hain.
+Preview read-only hai. GitHub Actions ki nayi reports automatically sync nahi hoti.

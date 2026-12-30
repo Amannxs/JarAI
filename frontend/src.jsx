@@ -25,6 +25,10 @@ const base = "/api/v1/admin",
   langs = { en: "English", hi: "Hindi", mr: "Marathi", hinglish: "Hinglish" };
 const tabs = ["Overview", "Review desk", "Coverage", "Editions", "Run history"];
 const icons = [LayoutDashboard, Layers, Radio, Newspaper, History];
+const issueLabel = (r) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(r.id)
+    ? "Edition · " + r.id
+    : date(r) + " IST · " + r.id.slice(-8);
 const date = (r) =>
   new Date(r.updated * 1000).toLocaleString("en-GB", {
     day: "numeric",
@@ -370,7 +374,7 @@ function App() {
             >
               {runs.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {date(r)} IST · {r.id.slice(-8)}
+                  {issueLabel(r)}
                 </option>
               ))}
             </select>
@@ -558,7 +562,7 @@ function App() {
               {runs.map((r) => (
                 <button key={r.id} className="row" onClick={() => open(r.id)}>
                   <div>
-                    {date(r)} IST · {r.stories} stories · {r.calls} calls
+                    {issueLabel(r)} · {r.stories} stories · {r.calls} calls
                     <small>{r.id}</small>
                   </div>
                   <em>{r.status}</em>
