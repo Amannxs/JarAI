@@ -292,3 +292,4 @@ footer {
     max-height: 250px;
   }
 }
+#admin { text-decoration: none; border-bottom: 1px solid currentColor; }

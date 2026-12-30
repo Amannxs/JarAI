@@ -32,6 +32,9 @@ class JobsTests(unittest.TestCase):
             provision('tester','local-test-password')
             client=TestClient(create_app(Path(tmp)))
             base='/api/v1/admin'
+            self.assertEqual(client.get('/admin', follow_redirects=False).headers['location'],base)
+            for endpoint in ('/runs','/reports','/schedule'):
+                self.assertEqual(client.get(base+endpoint).status_code,401)
             headers={'X-JarAI-Admin':'1'}
             self.assertEqual(client.post(base+'/login',headers=headers,json={'username':'tester','password':'wrong'}).status_code,401)
             self.assertEqual(client.post(base+'/login',headers=headers,json={'username':'tester','password':'local-test-password'}).status_code,200)

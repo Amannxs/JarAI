@@ -1,0 +1,21 @@
+GitHub reader se laptop ka Admin login
+
+Windows par Docker Desktop start karo. Latest JarAI project ko extract karo.
+Project folder mein start-admin.cmd double-click karo. Pehli baar build mein time lagega.
+Pehli baar username aur kam se kam 12 characters ka password set karo.
+Password type karte waqt screen par characters nahi dikhenge. Password repeat karo.
+https://amannxs.github.io/JarAI/ par Admin dabao aur login karo.
+Direct link http://127.0.0.1:8780/admin hai. Isi laptop par Docker chalu rakho.
+
+Mac/Linux ya manual setup ke liye project folder mein terminal se
+docker compose up -d --build --wait api
+docker compose exec api python -m api.auth
+
+Dusri command se wahi username dekar password reset bhi kar sakte ho.
+Password ka salted hash local Docker volume mein hai. Session 8 ghante ka hai.
+Shared laptop par Sign out karo. Docker volume delete karne par accounts jaayenge.
+
+Public reader sabke liye khula hai. Admin har device ka apna local server kholta hai.
+Schedule GitHub se aata hai. Private reports local hain, purane cloud runs sync nahi honge.
+Launcher API start karta hai. Local jobs ke liye alag se docker compose up -d --build worker
+chalao. GitHub Actions ka daily run laptop se independent hai.

@@ -11,6 +11,7 @@ const languages = {
   hinglish: "Hinglish",
 };
 const local = location.pathname.startsWith("/reader/");
+if (local) $("admin").href = "/admin";
 const issue = document.documentElement.dataset.issue;
 const api = "/api/v1/editions";
 let lang = "en",

@@ -137,6 +137,13 @@ function App() {
     });
     if (r.status === 401) {
       U(false);
+      D(null);
+      S(null);
+      R([]);
+      J([]);
+      I("");
+      M("");
+      T(0);
       throw Error(path === "/login" ? "Incorrect username or password" : "");
     }
     if (!r.ok) {
@@ -246,7 +253,7 @@ function App() {
       <div className="login">
         <section>
           {logo}
-          <h1>Newsroom sign in</h1>
+          <h1>Admin sign in</h1>
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -261,13 +268,14 @@ function App() {
           >
             <label>
               Username
-              <input name="username" autoComplete="username" required />
+              <input name="username" maxLength={64} autoComplete="username" required />
             </label>
             <label>
               Password
               <input
                 type="password"
                 name="password"
+                maxLength={256}
                 autoComplete="current-password"
                 required
               />
@@ -277,6 +285,7 @@ function App() {
             </button>
             <p role="alert">{err}</p>
           </form>
+          <a href="https://amannxs.github.io/JarAI/">← Back to newspaper</a>
         </section>
       </div>
     );
@@ -358,11 +367,7 @@ function App() {
           onClick={async () => {
             try {
               await api("/logout", {});
-              U(false);
-              M("");
-              I("");
-              R([]);
-              J([]);
+              location.replace("/api/v1/admin");
             } catch (e) {
               fail(e);
             }

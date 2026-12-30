@@ -449,3 +449,4 @@ pre {
   .schedule h3 a { margin-left: 0; }
   .timings { grid-template-columns: 1fr; }
 }
+.login a { color: #006f62; }

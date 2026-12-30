@@ -109,6 +109,11 @@ def create_app(root: Path):
     app.mount("/reader", StaticFiles(directory=Path(__file__).resolve().parents[1]/"reader", html=True))
     app.mount("/admin-assets", StaticFiles(directory=dist, check_dir=False))
 
+    @app.get("/admin", include_in_schema=False)
+    def admin_entry():
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse("/api/v1/admin")
+
     @app.get("/healthz")
     def health():
         return {"status":"ok"}
@@ -117,6 +122,7 @@ def create_app(root: Path):
     async def private_cache(request, call_next):
         response = await call_next(request)
         if request.url.path.startswith("/api/"):
+            response.headers["X-Frame-Options"] = "DENY"
             response.headers["Cache-Control"] = "private, no-store"
         return response
 
