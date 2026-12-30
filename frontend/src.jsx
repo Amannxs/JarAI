@@ -25,6 +25,58 @@ const base = "/api/v1/admin",
   langs = { en: "English", hi: "Hindi", mr: "Marathi", hinglish: "Hinglish" };
 const tabs = ["Overview", "Review desk", "Coverage", "Editions", "Run history"];
 const icons = [LayoutDashboard, Layers, Radio, Newspaper, History];
+const actions = "https://github.com/Amannxs/JarAI/actions";
+function ist(value, date = false) {
+  return new Date(value).toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true,
+    ...(date ? { day: "numeric", month: "short", year: "numeric" } : {}),
+  });
+}
+
+function Schedule({ api }) {
+  const [info, setInfo] = state(null);
+  useEffect(() => {
+    let live = true;
+    async function refresh() {
+      const result = await api("/schedule").catch(() => ({ enabled: null }));
+      if (live) setInfo(result);
+    }
+    refresh();
+    const timer = setInterval(refresh, 60000);
+    return () => { live = false; clearInterval(timer); };
+  }, []);
+  return (
+    <section className="schedule">
+      <h3>
+        Daily newspaper
+        <em className={info?.enabled ? "" : "warn"}>
+          {!info ? "Checking…" : info.enabled == null ? "Unknown" : info.enabled ? "Schedule ON" : "Schedule OFF"}
+        </em>
+        <a href={actions + "/workflows/daily-newspaper.yml"} target="_blank" rel="noreferrer">
+          GitHub Actions <ArrowUpRight size={14} />
+        </a>
+      </h3>
+      {info && (info.enabled == null ? (
+        <small>Couldn’t verify the schedule. Retrying automatically.</small>
+      ) : (
+        <>
+          <div className="timings">
+            <div><small>Daily time</small>{info.daily ? ist(info.daily) + " IST" : "Not configured"}</div>
+            <div><small>Next planned run</small>{info.upcoming ? ist(info.upcoming, true) : "None"}</div>
+            <div><small>Today · automatic</small>{info.today}</div>
+            <div><small>Last automatic run</small>
+              {info.last ? <a href={actions + "/runs/" + info.last.id} target="_blank" rel="noreferrer">
+                {info.last.result} · {ist(info.last.created, true)} ↗
+              </a> : "No automatic runs yet"}
+            </div>
+          </div>
+          <small>All times IST · Checked {ist(info.checked, true)} · GitHub may start late. Manual runs are excluded.</small>
+        </>
+      ))}
+    </section>
+  );
+}
+
 const issueLabel = (r) =>
   /^\d{4}-\d{2}-\d{2}$/.test(r.id)
     ? "Edition · " + r.id
@@ -365,6 +417,7 @@ function App() {
             )}
           </section>
         )}
+        {tab === 0 && <Schedule api={api} />}
         {tab !== 4 && runs.length > 0 && (
           <div className="selector">
             <select

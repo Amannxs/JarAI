@@ -1,0 +1,11 @@
+Dashboard > Overview > Daily newspaper
+
+Schedule ON ka matlab GitHub par daily workflow active hai.
+Daily time aur next planned run IST mein hain. GitHub se start late ho sakta hai.
+Today aur Last automatic run mein sirf scheduled runs count hote hain.
+Manual newspaper banane se automatic run successful nahi dikhaya jayega.
+GitHub Actions link se details dekho. Publishing ko reader par bhi check karo.
+
+Panel har minute refresh hota hai. Server 3 minute tak GitHub ka result rakhta hai.
+GitHub se data na mile toh Unknown dikhega. Panel read-only hai.
+Isse Claude call ya naya newspaper run start nahi hota.

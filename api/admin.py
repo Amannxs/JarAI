@@ -3,6 +3,7 @@ from typing import Literal
 from pathlib import Path
 from fastapi.responses import FileResponse
 from api.auth import authorize
+from api.schedule import schedule_status
 import re
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -60,3 +61,8 @@ def retry(run: str, body: RunRequest, request: Request):
         return jobs.submit(body.request_key, "retry", body.max_calls, run)
     except RuntimeError as exc:
         raise HTTPException(409, str(exc)) from None
+
+
+@router.get("/schedule", dependencies=[Depends(authorize)])
+def daily_schedule():
+    return schedule_status()
