@@ -106,3 +106,11 @@ The API and worker share the named editions volume for accounts, jobs, cache and
 Set `JARAI_COLLECT_IST=06:00` in an ignored .env file and apply with `docker compose up -d` to enable daily free collection at 06:00 India time. A delayed start after that time queues today's job once. An active job delays scheduling. Remove the setting to disable scheduling. The worker must be online. Automatic collection does not produce paid editions.
 
 Paid runs require an explicit admin action and a worker key. For Compose only, supply `JARAI_WORKER_KEY` securely to the worker via the host environment. Keep credentials out of Git. Run `docker compose down` to stop without deleting the named volume. Back up the volume before moving machines.
+
+## Backfill a missing issue
+
+Use `python app/pipeline.py --issue-date YYYY-MM-DD --official --semantic --limit 48 --max-replacements 12 --languages en hi mr hinglish` to check available sources for one Indian calendar day. Add `--snapshot FILE` for trusted saved source rows (a JSON array). Feeds can drop older items. Add `--spend` only for paid generation. The CLI defaults to 240 calls unless overridden.
+
+For a finished dated run with excluded stories, `PYTHONPATH=app python scripts/archive_reviewed.py RUN_FOLDER NEW_ROOT` reprints the fully reviewed stories shared by all four languages without Claude calls. The original manifest is retained. Verify the new folder with `python scripts/check_editions.py NEW_ROOT/YYYY-MM-DD`. Only completed editions qualify for export.
+
+Export each issue to the same reader directory. The date selector lists complete folders newest first. A direct link can use `?date=YYYY-MM-DD`. The Pages workflow rebuilds archive.json after merging the new reader with the existing gh-pages branch.

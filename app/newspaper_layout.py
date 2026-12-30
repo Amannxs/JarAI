@@ -194,10 +194,12 @@ PACK = """groups => {
 
 
 def print_edition(cards, rows, label, language, folder, groups=None):
+    dates = sorted({row['date'] for row in rows if row.get('date')})
+    issue = escape(' · '.join(dates)) if len(dates)==1 else 'Student edition'
     document = f"""<!doctype html><html lang="{escape(language)}"><meta charset="utf-8">
     <title>JarAI · {escape(label)}</title><style>{STYLE}</style><body>
     <template><section><header><h1>Jar<span>AI</span></h1><b></b>
-    <div>{escape(label)} · PRIVATE STUDENT DEMO</div><strong></strong></header>
+    <div>{escape(label)} · {issue}</div><strong></strong></header>
     <main></main><footer>AI-assisted draft · Editorial and rights review pending · Evidence in HTML</footer>
     </section></template>{''.join(cards)}</body></html>"""
     with sync_playwright() as p:

@@ -34,6 +34,8 @@ def export(folder, destination):
             edition['pages'].append(dict(number=n, stories=stories))
         (output / f'{lang}.json').write_text(json.dumps(edition, ensure_ascii=False), encoding='utf8')
         copyfile(folder / f'{lang}.pdf', output / f'{lang}.pdf')
+    from scripts.index_issues import rebuild
+    issue = rebuild(destination)[0]
     reader = Path(__file__).resolve().parents[1] / 'reader'
     html = (reader / 'index.html').read_text().replace('<html lang="en">', f'<html lang="en" data-issue="{issue}">')
     html = html.replace('<script src="./sample.js"></script>', '').replace('src="./reader.js"', f'src="./reader.js?v={issue}"')

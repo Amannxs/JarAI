@@ -13,6 +13,7 @@ def make_note(report):
     req=report.get('requests',{})
     audit=report.get('preprocessing',{}).get('counts',{})
     lines=['JarAI - Master Orchestrator run note',
+           'Issue date: '+str(report.get('issue_date') or ', '.join(sorted({r['date'] for r in rows if r.get('date')}))),
            'Time (UTC): '+datetime.now(timezone.utc).isoformat(),
            'Mode: '+('Claude processing' if report.get('paid') else 'collection only'),
            'Flow: collection -> cleaning -> ranking -> RAG -> English draft -> source check -> review -> translation -> review -> PDF',

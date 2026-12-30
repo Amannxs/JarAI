@@ -8,9 +8,6 @@ on:
         description: Generate a new issue with paid Claude calls
         type: boolean
         default: false
-  push:
-    branches: [main]
-    paths: ['.github/workflows/daily-newspaper.yml']
 permissions:
   contents: read
 concurrency:
@@ -50,8 +47,12 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           export JARAI_JOB_ID=$(python -c 'import uuid; print(uuid.uuid4().hex)')
-          scripts/daily_edition.sh --spend --unlimited-calls
-          python -m scripts.export_reader "data/runs/$JARAI_JOB_ID" public
+          run="data/runs/$JARAI_JOB_ID"
+          if ! scripts/daily_edition.sh --spend --unlimited-calls; then
+            PYTHONPATH=app python scripts/archive_reviewed.py "$run" data/reprints
+            run=$(find data/reprints -mindepth 1 -maxdepth 1 -type d)
+          fi
+          python -m scripts.export_reader "$run" public
       - uses: actions/upload-artifact@v4
         if: env.GENERATE == 'true'
         with:
@@ -73,11 +74,19 @@ jobs:
         if: github.event_name == 'schedule' || inputs.generate == true
         with:
           name: public-issue
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: archive-tools
+          sparse-checkout: scripts/index_issues.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - name: Save the issue on the approved publishing branch
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add index.html reader.js paper.css 20??-??-??
+          python3 archive-tools/scripts/index_issues.py
+          git add archive.json index.html reader.js paper.css 20??-??-??
           if ! git diff --cached --quiet; then
             git commit -m 'Publish daily JarAI edition'
             git push origin HEAD:gh-pages

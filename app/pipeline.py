@@ -360,13 +360,20 @@ def main():
     p.add_argument('--max-calls',type=int,default=240,help='Hard per-run request count including retries')
     p.add_argument('--exclude-private-sources',action='store_true',help='Skip user-selected private educational demo feeds')
     p.add_argument('--hours',type=int,default=48)
-    p.add_argument('--today',action='store_true',help='Use current date in India; source date precision varies')
+    dates=p.add_mutually_exclusive_group()
+    dates.add_argument('--issue-date',type=dt.date.fromisoformat,help='Only news dated YYYY-MM-DD in India')
+    p.add_argument('--snapshot',type=Path,help='Trusted local JSON array of collected source rows for a dated run')
+    dates.add_argument('--today',action='store_true',help='Use current date in India; source date precision varies')
     p.add_argument('--limit',type=int,default=10,help='Target stories per edition')
     p.add_argument('--max-replacements',type=int,default=0,help='Extra ranked stories allowed, including translation reserves')
     p.add_argument('--languages',nargs='+',choices=list(LANG),default=['mr'])
     p.add_argument('--spend',action='store_true',help='Permit paid Claude requests')
     p.add_argument('--output',type=Path,default=ROOT/'data'/'runs')
     args=p.parse_args()
+    india=dt.timezone(dt.timedelta(hours=5,minutes=30))
+    today=dt.datetime.now(india).date()
+    if args.issue_date and args.issue_date>today: p.error('Issue date cannot be in the future')
+    if args.snapshot and not args.issue_date: p.error('Snapshot requires --issue-date')
     if not 0<=args.max_replacements<=100:
         p.error('max-replacements must be 0–100')
     if args.max_calls < 0:
@@ -383,7 +390,21 @@ def main():
     report={'paid':args.spend,'stories':[], 'source_errors':[], 'model':MODEL, 'run_status':'incomplete'}
     try:
         progress.update("collection")
-        rows,feed_warnings,audit=collect(args.hours,today=args.today,include_audit=True,include_private=not args.exclude_private_sources,include_official=args.official)
+        if args.snapshot:
+            raw=json.loads(args.snapshot.read_text(encoding='utf8'))
+            rows,audit=process(raw,args.issue_date,args.issue_date)
+            feed_warnings=[]
+            if not args.official:
+                rows=[r for r in rows if r['publisher'] not in official_sources.FEEDS]
+            if args.exclude_private_sources:
+                rows=[r for r in rows if not r.get('feed_url')]
+        else:
+            when=dt.datetime.combine(args.issue_date,dt.time(),tzinfo=india) if args.issue_date else None
+            rows,feed_warnings,audit=collect(args.hours,now=when,today=args.today or bool(args.issue_date),include_audit=True,include_private=not args.exclude_private_sources,include_official=args.official)
+        if args.today or args.issue_date:
+            report['issue_date']=(args.issue_date or today).isoformat()
+            if any(r['date']!=report['issue_date'] for r in rows):
+                raise ValueError('Mixed dates in issue')
         # A failed feed cannot invalidate unrelated, independently reviewed stories.
         report['feed_warnings']=feed_warnings
         errors=[]
@@ -391,7 +412,7 @@ def main():
         for row in rows: row['category']=category(row)
         india=dt.timezone(dt.timedelta(hours=5,minutes=30))
         references=[r for r in rows if r['publisher'] in official_sources.FEEDS]
-        ranked=rank([r for r in rows if r['publisher'] not in official_sources.FEEDS], today=dt.datetime.now(india).date())
+        ranked=rank([r for r in rows if r['publisher'] not in official_sources.FEEDS], today=args.issue_date or today)
         progress.update("retrieval")
         evidence_index=build_evidence_index(ranked+references)
         index_hash=save_evidence_index(evidence_index,folder/'evidence-index.json')
