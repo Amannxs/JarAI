@@ -1,0 +1,20 @@
+JarAI | Daily newspaper aur editor
+
+GitHub Actions mein Daily JarAI newspaper ka schedule 08:00 IST hai.
+Start thoda late ho sakta hai. Schedule par Claude credits lagenge.
+Request cap nahi hai. Job timeout 120 minutes hai. Pause karne ke liye
+Actions > Daily JarAI newspaper > ... > Disable workflow choose karo.
+Manual Run workflow mein Generate unchecked rakho toh sirf saved edition
+publish karne ki koshish hogi. Checked hone par paid generation chalegi.
+
+Complete issue ke chaar PDFs, photos aur reader hi gh-pages par jaate hain.
+Public issue artifact 7 din tak milega. Failed generation purani edition
+replace nahi karegi. Website ke liye Settings > Pages > Deploy from a branch
+mein gh-pages aur / (root) select hona chahiye.
+
+28 December ki 37 stories mein 34 ke source body mein 50 se kam words the.
+Ab RSS mein full article ho toh use priority milegi. Short summary bhi
+preserve hogi. Ranking mein detailed reports ko extra points milenge.
+Editor pehle main development, phir impact aur available background likhega.
+Rich evidence par 150–250 words target hai. Facts kam hain toh brief rahegi.
+93 tests pass hue. Is update mein naya paid editorial test nahi chalaya.
