@@ -1,0 +1,28 @@
+JarAI | Newspaper writing
+
+Pehle headline aur lead mein aksar wahi information repeat ho rahi thi.
+Ab headline main development batayegi. Lead mein uske saath ek useful
+detail aayegi. Agle sentences mein evidence ke hisaab se reason, impact,
+background ya response aayega. Har fact ke source IDs preserve honge.
+
+Example from the saved economy story, manually edited to illustrate the rule.
+This is a writing example, not a fresh Claude result.
+
+Old headline
+India's Industrial Output Growth Slows to 2.8% in November from 13.2% in October
+
+Suggested headline
+India’s industrial growth slows to 2.8% in November
+
+Suggested copy
+India’s industrial output grew 2.8% in November 2026, down from 13.2%
+in October, government data showed. The report attributed part of the
+slowdown to fewer working days and a decline in mining output.
+
+Yahan production badha, par badhne ki speed kam hui. Ye difference headline
+aur passage dono mein clear hona chahiye.
+
+Sports, economy, health, education, technology, world, entertainment aur
+environment ke liye alag guidance hai. Translation agent poori story padhkar
+natural language mein likhega. Correction agent sirf galti wali copy badlega.
+Short source mein facts kam hain toh short brief bhi valid hai.
