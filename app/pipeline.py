@@ -352,6 +352,14 @@ def publish_shared(report,folder,languages):
                            'met':MIN_PAGES<=len(report['parity']['pages'])<=MAX_PAGES}
 
 
+def layout_ready(report):
+    """The planning maximum is a target. Never drop reviewed stories to fit it."""
+    plan = report["parity"]
+    count = len(plan.get("pages", []))
+    return (count >= MIN_PAGES and not plan["unfilled"]
+            and set(report.get("pages", {}).values()) == {count})
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--official',action='store_true',help='Include dated institutional feeds for comparison only')
@@ -473,6 +481,11 @@ def main():
                     return f"{row['id']} processing: {type(exc).__name__}"
 
             def checkpoint():
+                if os.environ.get("GITHUB_ACTIONS") == "true":
+                    print("Checkpoint", {"calls": requests.calls, "cached": requests.hits,
+                          "English approved": sum(passed(r, "en") for r in rows),
+                          "all languages approved": sum(all(passed(r, lang) for lang in args.languages)
+                                                        for r in rows)}, flush=True)
                 progress.update("checkpoint","saved",sent=requests.calls,reused=requests.hits)
                 report['requests']=dict(sent=requests.calls, reused=requests.hits, limit=requests.maximum)
                 (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
@@ -554,7 +567,7 @@ def main():
             publish_shared(report,folder,args.languages)
             (folder/'manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
         print(json.dumps({'folder':str(folder),'stories':len(rows),'drafts':sum(len(r['editions']) for r in rows),'errors':errors},ensure_ascii=False))
-        report['run_status']='incomplete' if not rows or errors or (args.spend and (not report['page_target']['met'] or report['parity']['unfilled'])) else ('complete' if args.spend else 'collection_complete')
+        report['run_status']='incomplete' if not rows or errors or (args.spend and not layout_ready(report)) else ('complete' if args.spend else 'collection_complete')
 
     except BaseException as exc:
         report['fatal_error']=type(exc).__name__

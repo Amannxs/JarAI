@@ -66,7 +66,7 @@ def main():
             print(key, pending, [l for l in pending if pipeline.passed(row,l)],requests.calls,flush=True)
         progress.update("layout")
         pipeline.publish_shared(report,folder,languages)
-        if not report['source_errors'] and report['page_target']['met'] and not report['parity']['unfilled']:
+        if not report['source_errors'] and pipeline.layout_ready(report):
             report['run_status']='complete'
     except BaseException as exc:
         report['fatal_error']=type(exc).__name__

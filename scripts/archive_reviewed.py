@@ -4,7 +4,7 @@ import json
 from datetime import date
 from pathlib import Path
 
-from pipeline import passed, publish_shared
+from pipeline import passed, publish_shared, layout_ready
 from run_note import write_note
 
 
@@ -28,7 +28,7 @@ def reprint(source, destination):
     data['translation_reserve'] = []
     data['run_status'] = 'incomplete'
     publish_shared(data, out, langs)
-    if data['page_target']['met'] and not data['parity']['unfilled']:
+    if layout_ready(data):
         data['run_status'] = 'complete'
     (out / 'manifest.json').write_text(json.dumps(data, ensure_ascii=False))
     write_note(out, data)

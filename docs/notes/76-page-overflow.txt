@@ -1,0 +1,15 @@
+31 December | Extra pages aur export
+
+GitHub manual run 52905576896 mein 60 candidates aur 195 draft records bane.
+4 processing errors ke baad approved stories ka reprint chala. 44 stories aur
+11 pages har language mein bane. Purane 10-page maximum se status incomplete raha.
+Export ruk gaya aur GitHub ne us run ki PDF files save nahi ki.
+
+Ab 8–10 planning target hai. Agar reviewed stories ke liye aur pages chahiye,
+toh 11 ya zyada allowed hain. 8 se kam, mismatched pages ya missing translations
+ke checks waise hi hain. Source links, images aur layout audit bhi zaroori hain.
+GitHub checkpoints ab calls aur approvals ke counts log karte hain.
+Audit pass hone ke baad reader export fail hua toh verified PDFs ka backup
+artifact 7 din ke liye save karne ki koshish hogi. Private manifest upload nahi hoga.
+
+Offline tests: 106 passed. 30 December ki saved copy ka reprint aur export pass.
