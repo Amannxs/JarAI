@@ -1,0 +1,13 @@
+Purane newspaper reports ko laptop ke existing dashboard mein import karo.
+
+ZIP extract karne ke baad teen cheezein apne PEHLE SE CHAL RAHE JarAI folder
+mein copy karo: import-reports.cmd, saved-reports folder aur scripts folder ke
+andar import_saved_reports.py. Baaki project files overwrite karne ki zarurat nahi.
+Docker Desktop aur purane folder se start-admin.cmd chalu rakho.
+Purane folder mein import-reports.cmd double-click karo. Complete hone par admin
+browser tab refresh karo. Saved run dropdown mein dates milengi.
+
+Existing admin username, password aur runs overwrite nahi hote. Same folder name
+pehle se hua toh import skip hoga. Ye ek baar ka import hai. GitHub Actions ki
+nayi private reports laptop par automatically sync nahi hoti. Public editions
+alag se https://amannxs.github.io/JarAI/ par milti hain.
