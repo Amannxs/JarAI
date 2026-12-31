@@ -2,6 +2,7 @@ name: Daily JarAI newspaper
 on:
   schedule:
     - cron: '30 2 * * *' # 08:00 IST
+    - cron: '17 4 * * *' # 09:47 IST backup
   workflow_dispatch:
     inputs:
       generate:
@@ -14,19 +15,55 @@ concurrency:
   group: daily-newspaper
   cancel-in-progress: false
 jobs:
-  prepare:
+  reserve:
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      generate: ${{ steps.guard.outputs.generate }}
+      day: ${{ steps.guard.outputs.day }}
+    steps:
+      - name: Check date and reserve one paid attempt per IST day
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+          REQUESTED: ${{ github.event_name == 'schedule' || inputs.generate == true }}
+        run: |
+          set -euo pipefail
+          day=$(TZ=Asia/Kolkata date +%F)
+          echo "day=$day" >> "$GITHUB_OUTPUT"
+          echo "generate=false" >> "$GITHUB_OUTPUT"
+          if [[ "$REQUESTED" != true ]]; then exit 0; fi
+          repo="repos/$GITHUB_REPOSITORY"
+          archive=$(gh api "$repo/contents/archive.json?ref=gh-pages" --jq '.content' | base64 -d)
+          jq -e 'type == "array"' <<<"$archive" >/dev/null
+          if jq -e --arg date "$day" 'index($date) != null' <<<"$archive" >/dev/null; then
+            echo "Already archived for $day. No Claude calls." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [[ "$HAS_KEY" != true ]]; then echo "::error::Missing Anthropic secret"; exit 1; fi
+          tag="tags/jarai-paid/$day"
+          refs=$(gh api "$repo/git/matching-refs/$tag" --jq 'length')
+          if [[ "$refs" != 0 ]]; then
+            echo "::error::Paid attempt reserved for $day but no archive yet. Check original run before retrying."
+            exit 1
+          fi
+          # Atomic create. A second runner cannot reserve the same date.
+          gh api -X POST "$repo/git/refs" -f ref="refs/$tag" -f sha="$GITHUB_SHA" --silent
+          echo "generate=true" >> "$GITHUB_OUTPUT"
+
+  prepare:
+    needs: reserve
+    if: needs.reserve.outputs.generate == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:
       contents: read
     env:
-      GENERATE: ${{ github.event_name == 'schedule' || inputs.generate == true }}
+      ISSUE_DAY: ${{ needs.reserve.outputs.day }}
     steps:
-      - name: Check repository secret without spending credits
-        env:
-          HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
-        run: test "$HAS_KEY" = true
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -34,7 +71,6 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install print and retrieval tools
-        if: env.GENERATE == 'true'
         run: |
           python -m pip install -r requirements.txt -r requirements-semantic.txt
           sudo apt-get update
@@ -42,10 +78,10 @@ jobs:
           sudo ln -sf "$(command -v google-chrome)" /usr/bin/chromium
           python app/semantic.py --setup
       - name: Generate and validate today's issue
-        if: env.GENERATE == 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
+          test "$(TZ=Asia/Kolkata date +%F)" = "$ISSUE_DAY"
           export JARAI_JOB_ID=$(python -c 'import uuid; print(uuid.uuid4().hex)')
           run="data/runs/$JARAI_JOB_ID"
           if ! scripts/daily_edition.sh --spend --unlimited-calls; then
@@ -54,14 +90,17 @@ jobs:
           fi
           python -m scripts.export_reader "$run" public
       - uses: actions/upload-artifact@v4
-        if: env.GENERATE == 'true'
         with:
           name: public-issue
           path: public/
           if-no-files-found: error
           retention-days: 7
   publish:
-    needs: prepare
+    needs: [reserve, prepare]
+    if: >-
+      always() && !cancelled() && needs.reserve.result == 'success' &&
+      (needs.prepare.result == 'success' ||
+       (github.event_name == 'workflow_dispatch' && inputs.generate == false))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -71,7 +110,7 @@ jobs:
         with:
           ref: gh-pages
       - uses: actions/download-artifact@v4
-        if: github.event_name == 'schedule' || inputs.generate == true
+        if: needs.prepare.result == 'success'
         with:
           name: public-issue
       - uses: actions/checkout@v4
@@ -95,7 +134,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh api "repos/$GITHUB_REPOSITORY/pages" --silent; then
-            gh api -X POST "repos/$GITHUB_REPOSITORY/pages" -f build_type=legacy -f 'source[branch]=gh-pages' -f 'source[path]=/'
-          fi
           gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
