@@ -1,0 +1,21 @@
+JarAI | Daily generation aur missed run recovery
+
+31 December ko 8 AM IST ke scheduled event ki GitHub history nahi mili.
+Exact reason confirm nahi hua. 30 December ke push runs ki Pages errors alag thi.
+31 December ke liye manual GitHub Actions recovery run 52905576896 start kiya.
+
+Daily primary check 08:00 IST hai. Backup check 09:47 IST hai.
+GitHub dono checks late bhi chala sakta hai. Publish hone ka time fixed nahi hai.
+
+Pehle gh-pages ka archive.json check hota hai. Aaj ka issue hai toh generation skip.
+Nahi hai toh paid attempt reserve karne ke liye jarai-paid/YYYY-MM-DD Git tag
+banaya jaata hai. Agar pehle reserve hua tha, automatic re-spend block hota hai.
+Tag banne ka matlab Claude billing confirm hona nahi hai. Setup bhi fail ho sakta hai.
+
+Dashboard par scheduled check aur latest public date alag dekho.
+Manual recovery scheduled run count mein nahi dikhegi. Local copy update karke
+docker compose up -d --build api chalao taaki naya schedule panel mile.
+
+Agar prepare fail ho toh logs aur billing dekhe bina paid job rerun mat karo.
+Agar sirf publish fail hua toh public-issue artifact use karo. Paid generation
+dobara mat chalao. Manual generate=false se existing gh-pages build request hoti hai.

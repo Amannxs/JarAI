@@ -40,3 +40,14 @@ class ScheduleTest(unittest.TestCase):
     @patch("api.schedule.read_status", return_value=None)
     def test_unknown(self, _):
         self.assertIsNone(schedule_status()["enabled"])
+
+    def test_backup_and_next_day(self):
+        self.triggers["schedule"].append(dict(cron="17 4 * * *"))
+        self.now = datetime(2026, 12, 31, 9, tzinfo=IST)
+        status = self.status()
+        self.assertEqual(status["daily"].hour, 8)
+        self.assertEqual(status["backup"], self.now.replace(minute=47))
+        self.assertEqual(status["upcoming"], status["backup"])
+        self.assertIn("backup pending", status["today"])
+        self.now = status["backup"]
+        self.assertEqual(self.status()["upcoming"], datetime(2027, 1, 1, 8, tzinfo=IST))

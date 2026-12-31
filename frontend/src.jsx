@@ -61,16 +61,17 @@ function Schedule({ api }) {
       ) : (
         <>
           <div className="timings">
-            <div><small>Daily time</small>{info.daily ? ist(info.daily) + " IST" : "Not configured"}</div>
-            <div><small>Next planned run</small>{info.upcoming ? ist(info.upcoming, true) : "None"}</div>
-            <div><small>Today · automatic</small>{info.today}</div>
-            <div><small>Last automatic run</small>
+            <div><small>Daily time</small>{info.daily ? ist(info.daily) + " IST" : "Not configured"}{info.backup && <small>Backup · {ist(info.backup)}</small>}</div>
+            <div><small>Next scheduled check</small>{info.upcoming ? ist(info.upcoming, true) : "None"}</div>
+            <div><small>Today · scheduled checks</small>{info.today}</div>
+            <div><small>Last scheduled check</small>
               {info.last ? <a href={actions + "/runs/" + info.last.id} target="_blank" rel="noreferrer">
                 {info.last.result} · {ist(info.last.created, true)} ↗
               </a> : "No automatic runs yet"}
             </div>
           </div>
-          <small>All times IST · Checked {ist(info.checked, true)} · GitHub may start late. Manual runs are excluded.</small>
+          <small>Latest public issue · <a href="https://amannxs.github.io/JarAI/" target="_blank" rel="noreferrer">{info.latest || "Check archive"}</a></small><br />
+          <small>All times IST · Checked {ist(info.checked, true)} · GitHub may start late. Manual runs are excluded from scheduled checks.</small>
         </>
       ))}
     </section>

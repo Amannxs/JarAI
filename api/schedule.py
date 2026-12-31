@@ -28,6 +28,12 @@ def read_status():
                     triggers = yaml.load(response, Loader=yaml.BaseLoader)["on"]
                 with urlopen(API + "/runs?event=schedule&per_page=1", timeout=5) as response:
                     runs = json.load(response)["workflow_runs"]
+                try:
+                    with urlopen("https://amannxs.github.io/JarAI/archive.json", timeout=5) as response:
+                        dates = json.load(response)
+                        workflow["latest"] = max(datetime.strptime(d, "%Y-%m-%d").date() for d in dates)
+                except (OSError, ValueError, TypeError):
+                    workflow["latest"] = None
                 _cached = (workflow, triggers, runs, datetime.now(IST))
             except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError):
                 _cached = None
@@ -38,16 +44,20 @@ def read_status():
 def summary(workflow, triggers, runs, checked, now):
     slots = triggers.get("schedule", [])
     enabled = workflow["state"] == "active" and bool(slots)
-    due = None
-    if slots:
-        slot, = slots
+    times = []
+    for slot in slots:
         minute, hour, *days = slot["cron"].split()
         if days != ["*", "*", "*"] or slot.get("timezone", "UTC") != "UTC":
             raise ValueError("Unsupported schedule")
         local = now.astimezone(timezone.utc).replace(
             hour=int(hour), minute=int(minute), second=0, microsecond=0
         ).astimezone(IST)
-        due = datetime.combine(now.date(), local.time(), IST)
+        times.append(datetime.combine(now.date(), local.time(), IST))
+    times.sort()
+    due = times[0] if times else None
+    upcoming = None
+    if enabled:
+        upcoming = next((t for t in times if t > now), due + timedelta(days=1))
     last = None
     today = "No run recorded"
     if runs:
@@ -62,8 +72,11 @@ def summary(workflow, triggers, runs, checked, now):
             today = "Scheduled"
         elif datetime.fromisoformat(workflow["created_at"].replace("Z", "+00:00")) > due:
             today = "Created after today’s slot"
+        elif upcoming.date() == now.date():
+            today = "No run yet · backup pending"
     return dict(enabled=enabled, daily=due, today=today, last=last, checked=checked,
-                upcoming=(due if due > now else due + timedelta(days=1)) if enabled else None)
+                backup=times[1] if len(times) > 1 else None,
+                upcoming=upcoming, latest=workflow.get("latest"))
 
 
 def schedule_status():
