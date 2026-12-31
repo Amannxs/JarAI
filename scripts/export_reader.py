@@ -8,10 +8,13 @@ from shutil import copyfile
 
 from api.main import LANGS, JPEG, article, read_run
 from scripts.check_editions import audit
+from app.edition_plan import publishable_size
 
 
 def export(folder, destination):
     summary, pages, rows = read_run(folder, (folder / 'manifest.json').stat().st_mtime_ns)
+    if not publishable_size(len(pages)):
+        raise ValueError("Public edition must have 8 to 15 pages")
     if len(summary.dates) != 1 or audit(folder)['issues']:
         raise ValueError('Expected one day with consistent print editions')
     issue = date.fromisoformat(summary.dates[0]).isoformat()

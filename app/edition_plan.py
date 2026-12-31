@@ -2,7 +2,12 @@
 import re
 
 MIN_PAGES = 8
-MAX_PAGES = 10
+MAX_PAGES = 10  # preferred size for planning
+PUBLISH_MAX_PAGES = 15
+
+
+def publishable_size(count):
+    return MIN_PAGES <= count <= PUBLISH_MAX_PAGES
 
 
 def unique_reports(ranked):

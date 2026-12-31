@@ -28,7 +28,7 @@ import private_feeds
 import comparison
 import official_sources
 from ranking import rank, matching, balance_selection
-from edition_plan import unique_reports, MIN_PAGES, MAX_PAGES
+from edition_plan import unique_reports, MIN_PAGES, MAX_PAGES, PUBLISH_MAX_PAGES, publishable_size
 from review_agent import review
 from credit_control import Requests, CallLimit
 from evidence_index import build as build_evidence_index, save as save_evidence_index, search as search_evidence_index
@@ -348,15 +348,15 @@ def publish_shared(report,folder,languages):
     sizes=set(report['pages'].values())
     if len(sizes)!=1 or sizes!={len(report['parity']['pages'])}:
         raise ValueError('Edition page counts disagree')
-    report['page_target']={'minimum':MIN_PAGES,'maximum':MAX_PAGES,
+    report['page_target']={'minimum':MIN_PAGES,'maximum':MAX_PAGES, 'publish_maximum':PUBLISH_MAX_PAGES,
                            'met':MIN_PAGES<=len(report['parity']['pages'])<=MAX_PAGES}
 
 
 def layout_ready(report):
-    """The planning maximum is a target. Never drop reviewed stories to fit it."""
+    """Allow up to 15 pages without changing the preferred 8–10 page layout."""
     plan = report["parity"]
     count = len(plan.get("pages", []))
-    return (count >= MIN_PAGES and not plan["unfilled"]
+    return (publishable_size(count) and not plan["unfilled"]
             and set(report.get("pages", {}).values()) == {count})
 
 

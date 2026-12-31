@@ -58,7 +58,15 @@ def make_note(report):
     lines.append('Blocked translations: '+str(sum(v for (stage,state),v in statuses.items() if stage=='translation' and state=='blocked')))
     if report.get('pages') is not None:
         lines.append('PDF pages: '+', '.join(f'{lang}={pages}' for lang,pages in report['pages'].items()))
-        lines.append('Page target (8-10): '+('met' if report.get('page_target',{}).get('met') else 'not met'))
+        counts = set(report['pages'].values())
+        target = report.get('page_target', {})
+        if target.get('met'):
+            size = 'met'
+        elif len(counts) == 1 and 10 < next(iter(counts)) <= target.get('publish_maximum', 15):
+            size = 'extra pages allowed (11-15)'
+        else:
+            size = 'outside allowed range or inconsistent'
+        lines.append('Page target (8-10): '+size)
     else:
         lines.append('PDFs: not generated in this run.')
     lines.append(f"Model requests sent: {req.get('sent',0)}. Cached responses reused: {req.get('reused',0)}. Request cap: {req.get('limit',0)}.")

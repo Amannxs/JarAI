@@ -6,7 +6,7 @@ GitHub manual run 52905576896 mein 60 candidates aur 195 draft records bane.
 Export ruk gaya aur GitHub ne us run ki PDF files save nahi ki.
 
 Ab 8–10 planning target hai. Agar reviewed stories ke liye aur pages chahiye,
-toh 11 ya zyada allowed hain. 8 se kam, mismatched pages ya missing translations
+toh 11 se 15 allowed hain. 8 se kam, 15 se zyada, mismatched pages ya missing translations
 ke checks waise hi hain. Source links, images aur layout audit bhi zaroori hain.
 GitHub checkpoints ab calls aur approvals ke counts log karte hain.
 Audit pass hone ke baad reader export fail hua toh verified PDFs ka backup
