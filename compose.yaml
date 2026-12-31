@@ -10,6 +10,11 @@ services:
     build:
       context: .
       target: api
+    environment:
+      JARAI_SYNC_DIR: /run/jarai-sync
+    volumes:
+      - editions:/srv/jarai/data
+      - ./private:/run/jarai-sync:ro
     ports:
       - "127.0.0.1:8780:8000"
     healthcheck:

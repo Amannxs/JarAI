@@ -93,6 +93,7 @@ jobs:
           mkdir verified-pdfs
           cp "$run"/{en,hi,mr,hinglish}.pdf verified-pdfs/
           python -m scripts.export_reader "$run" public
+          python -m api.report_sync "$run" "public/$ISSUE_DAY/report.sealed"
       - uses: actions/upload-artifact@v4
         if: failure() && hashFiles('verified-pdfs/*.pdf') != ''
         with:

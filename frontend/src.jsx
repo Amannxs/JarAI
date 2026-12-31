@@ -117,6 +117,7 @@ function Bars({ title, data }) {
 function App() {
   const [user, U] = state(null),
     [err, E] = state(""),
+    [sync, setSync] = state(null),
     [jobs, J] = state([]),
     [runs, R] = state([]),
     [id, I] = state(""),
@@ -177,7 +178,10 @@ function App() {
         if (stop) return;
         J(list);
         U(true);
-        const version = list[0]?.id + ":" + list[0]?.status;
+        const syncState = await api("/sync");
+        if (stop) return;
+        setSync(syncState);
+        const version = [list[0]?.id, list[0]?.status, syncState.checked].join(":");
         if (version !== last) {
           const reports = await api("/reports");
           if (stop) return;
@@ -424,6 +428,13 @@ function App() {
           </section>
         )}
         {tab === 0 && <Schedule api={api} />}
+        {tab === 0 && sync && (
+          <section aria-label="Report sync">
+            <strong>Report sync · {sync.status}</strong>
+            {sync.checked && <div>Last check {ist(sync.checked, true)} IST · Every 5 minutes</div>}
+            {sync.errors?.length > 0 && <div>Pending · {sync.errors.join(", ")}</div>}
+          </section>
+        )}
         {tab !== 4 && runs.length > 0 && (
           <div className="selector">
             <select

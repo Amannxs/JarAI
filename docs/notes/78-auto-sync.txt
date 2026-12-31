@@ -1,0 +1,20 @@
+JarAI automatic report sync | Windows
+
+1. Docker Desktop start karo. Nayi ZIP Extract All karo.
+2. Andar JarAI folder se start-admin.cmd double-click karo.
+3. Purana Docker project naam JarAI hi rakho taaki existing volume mile.
+   Account maange toh setup karo. Admin login ke baad Overview mein Report sync dekho.
+4. 28-31 Dec 2026 ke records ZIP mein encrypted hain. Nayi report available
+   hone par API startup par aur har 5 minutes check karke import karti hai.
+   Date dropdown se report choose karo. Open reader pehle se khula ho toh refresh karo.
+   Roz import-reports.cmd ki zarurat nahi. Existing date folders skip honge.
+
+GitHub Actions mein successful generation ke baad report.sealed encrypted file
+issue ke saath publish hoti hai. Private key sirf team ZIP ke private/sync.key
+mein hai. Puri ZIP aur private folder public share ya GitHub par upload mat karo.
+Key ka secure backup rakho. GitHub source ZIP akele se decryption nahi chalega.
+
+Laptop off ho toh next start par missed dates check hongi. Internet error ya
+missing report par Retry pending dikh sakta hai. Agla check automatic hai.
+Sync Claude nahi chalata. Sirf published dates ki reports aati hain. Failed
+jobs aur GitHub runner ki job history local worker queue mein nahi aati.

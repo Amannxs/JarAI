@@ -66,3 +66,8 @@ def retry(run: str, body: RunRequest, request: Request):
 @router.get("/schedule", dependencies=[Depends(authorize)])
 def daily_schedule():
     return schedule_status()
+
+
+@router.get("/sync", dependencies=[Depends(authorize)])
+def sync_status(request: Request):
+    return getattr(request.app.state, "sync", {"status": "Off · local sync key required"})

@@ -95,7 +95,8 @@ def article(row, lang, run):
 
 
 def create_app(root: Path):
-    app = FastAPI(title="JarAI private reader", version="1.0")
+    from api.report_sync import lifespan
+    app = FastAPI(lifespan=lifespan, title="JarAI private reader", version="1.0")
     root = root.resolve()
     from api.admin import router
     from api.auth import authorize, router as auth_router

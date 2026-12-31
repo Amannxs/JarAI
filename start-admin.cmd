@@ -15,8 +15,8 @@ if errorlevel 1 (
   docker compose exec api python -m api.auth
   if errorlevel 1 goto failed
 )
-start "" "https://amannxs.github.io/JarAI/"
-echo Click Admin on the newspaper. Keep Docker Desktop running.
+start "" "http://127.0.0.1:8780/admin"
+echo Sign in to see automatic report sync. Keep Docker Desktop running.
 pause
 exit /b 0
 :failed
