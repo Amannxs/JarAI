@@ -13,3 +13,10 @@ Audit pass hone ke baad reader export fail hua toh verified PDFs ka backup
 artifact 7 din ke liye save karne ki koshish hogi. Private manifest upload nahi hoga.
 
 Offline tests: 106 passed. 30 December ki saved copy ka reprint aur export pass.
+
+31 Dec ka second run approved manual recovery tha. JarAI pipeline ne Cloud mein
+155 filtered reports se 42 common stories nikali. 23 photos, 19 text-only.
+4 editions mein 11 pages each. 522 model requests second run mein hui.
+PIB feed parse nahi hui aur ek candidate processing error tha. Approved stories
+ka reprint bina additional model calls ke audit pass hua. gh-pages commit 4b2f523.
+Automatic cron ka actual trigger abhi next scheduled day par verify hoga.
