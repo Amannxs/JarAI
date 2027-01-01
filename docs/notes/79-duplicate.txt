@@ -1,0 +1,11 @@
+1 January 2027 page 10 duplicate
+
+The Hindu aur Amar Ujala ne boxing aur golf federation suspension report ki.
+The Hindu ka detailed version rakha. Amar Ujala ki duplicate story chaaron
+editions se hatayi. Existing approved content ka reprint kiya, Claude call nahi.
+
+Future selection ke liye English aur Hindi headlines mein dono federations ki
+suspension ka specific check add kiya. Alag ek sport wali news skip nahi hoti.
+Isse har tarah ki multilingual duplicate detect hone ki guarantee nahi hai.
+Local sync pehle se imported date ko replace nahi karta. Agar 1 Jan local
+import ho chuki hai to corrected public website aur PDFs dekhna.

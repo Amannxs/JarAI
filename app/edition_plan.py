@@ -10,6 +10,16 @@ def publishable_size(count):
     return MIN_PAGES <= count <= PUBLISH_MAX_PAGES
 
 
+def federation_suspension(title):
+    """Recognize this specific bilingual event; avoid merging single-sport reports."""
+    title = title.casefold()
+    boxing = bool(re.search(r'boxing|बॉक्सिंग|मुक्केबाजी', title))
+    golf = bool(re.search(r'golf|गोल्फ', title))
+    ministry = bool(re.search(r'ministry|मंत्रालय', title))
+    suspension = bool(re.search(r'suspend|suspension|निलंब', title))
+    return boxing and golf and ministry and suspension
+
+
 def unique_reports(ranked):
     """Keep the highest-ranked close match. Keep all sources in the evidence index."""
     selected, skipped, seen = [], [], []
@@ -23,6 +33,9 @@ def unique_reports(ranked):
                 continue
             overlap = len(tokens & words)
             event = row.get('event_id') and row['event_id'] == other.get('event_id')
+            if federation_suspension(title) and federation_suspension(other['title']):
+                skipped.append({'id':row['id'], 'kept':other['id'], 'reason':'bilingual_federation_suspension'})
+                break
             if overlap >= 5 and overlap >= (.70 if event else .85)*max(len(tokens),len(words)):
                 skipped.append({'id':row['id'],'kept':other['id'],
                                 'reason':'event_and_title' if event else 'near_identical_title'})
